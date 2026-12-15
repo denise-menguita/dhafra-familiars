@@ -49,12 +49,47 @@ function dexHTML() {
   return '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">Tap an undiscovered animal for a hint on how to find it.</p>' + secs + '<button class="lnk" id="rs" onclick="reset()">Reset progress</button></div>';
 }
 
+/* ---------- Accounts (saved on this device only) ---------- */
+const ACC = "df3acc";
+const accts = () => { try { return JSON.parse(localStorage.getItem(ACC)) || {}; } catch (e) { return {}; } };
+const toHex = b => Array.from(b).map(x => x.toString(16).padStart(2, "0")).join("");
+const fromHex = s => Uint8Array.from(s.match(/../g).map(x => parseInt(x, 16)));
+async function hashPw(pw, salt) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return toHex(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, k, 256)));
+}
+function authErr(m) { const e = $("#err"); if (e) e.textContent = m; }
+async function signUp() {
+  const u = $("#un").value.trim(), p = $("#pw").value, p2 = $("#pw2").value, key = u.toLowerCase();
+  if (u.length < 3) return authErr("Username must be at least 3 characters.");
+  if (p.length < 10 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9]/.test(p))
+  return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
+  if (p !== p2) return authErr("Passwords don’t match.");
+  const all = accts();
+  <p class="mut" style="font-size:13px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
+  if (all[key]) return authErr("That username is taken. Try another or log in.");
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    all[key] = { u, salt: toHex(salt), h: await hashPw(p, salt) };
+    localStorage.setItem(ACC, JSON.stringify(all));
+  } catch (e) { return authErr("Couldn’t save your login on this device."); }
+  S.u = u; sv(); show("explore");
+}
+async function logIn() {
+  const u = $("#un").value.trim(), p = $("#pw").value, a = accts()[u.toLowerCase()];
+  try {
+    if (!a || await hashPw(p, fromHex(a.salt)) !== a.h) return authErr("Username or password is incorrect.");
+  } catch (e) { return authErr("Couldn’t log in on this device."); }
+  S.u = a.u; sv(); show("explore");
+}
+
 /* ---------- Screens ---------- */
 function show(n) {
   stopCam(); flash = false;
   const m = {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
-    signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="nm" placeholder="Your name" aria-label="Your name"><button class="btn" onclick="S.u=($(\'#nm\').value||\'Explorer\').trim();sv();show(\'explore\')">Sign up</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
+    signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
+    login: '<div class="c ctr"><h2>Log in</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="logIn()">Log in</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
       '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +

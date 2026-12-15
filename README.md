@@ -16,7 +16,9 @@ The camera only works on HTTPS or localhost, and `animals.json` needs a web serv
 | --- | --- |
 | `index.html` | Page shell and library imports |
 | `style.css` | Styling, including the too-close warning |
-| `app.js` | Screens, camera, recognition, distance warning |
+| `app.js` | Screens, accounts, discovery sync, camera, recognition, distance warning |
+| `cloud.js` | Supabase project URL and public browser key |
+| `supabase.sql` | Private per-user discovery table and RLS policies |
 | `animals.json` | The animal database |
 | `model/` | Your trained species model (optional, see `model/README.md`) |
 
@@ -24,7 +26,7 @@ The camera only works on HTTPS or localhost, and `animals.json` needs a web serv
 
 1. **COCO-SSD** finds an animal in the camera frame and gives its bounding box (used for cropping and distance).
 2. **Species model** names the animal. If `model/model.json` exists, your own model is used. Otherwise MobileNet is used with the `imagenet` labels in `animals.json`.
-3. Everything runs on the phone. Photos are not uploaded anywhere. Progress is saved in the browser (localStorage).
+3. Everything runs on the phone. Photos are not uploaded anywhere. Recognition runs entirely on-device. Photos and guest progress are kept in the browser; signed-in discovered animal IDs are saved to Supabase.
 
 Without a custom model, only animals ImageNet knows work (sand gazelle, red fox, porcupine, flamingo, dugong, and an approximate match for the spiny-tailed lizard). The other 14 animals need a trained model. Train a model for the rest (see `model/README.md`).
 
@@ -56,3 +58,13 @@ Add an entry to `animals.json`:
 ## Animals and rarity
 
 `animals.json` holds 20 animals and their bios. `r` is the rarity tier (Common, Uncommon, Rare, Legendary), shown on each card. Keep `w` at reserve or region level, never exact spots for rare animals. Diet items the PDF marks "(verify)" should be checked against the EAD biodiversity pages. The `size` and `safe` values are game defaults, not official figures.
+
+## Cloud account setup
+
+1. Create a Supabase project and execute supabase.sql in SQL Editor.
+2. Set the project URL and publishable key in cloud.js. Never use a secret or service-role key in browser code.
+3. Set the Authentication Site URL and redirect URLs to the deployed site (and http://localhost:8000 for testing).
+4. Register with an email and password; confirm the email when required by the project.
+5. Discover an animal, open the game in another browser and log in with the same account to verify the discovered animal appears.
+
+Each signed-in user has their own discoveries. Stored discovery thumbnails stay on the original device for privacy, so another device shows the animal's default icon. Existing device-only accounts are not migrated, and guest discoveries remain separate from cloud accounts. To test sign-up without waiting for verification, the project owner may temporarily disable confirmation for a controlled demo; re-enable it before making signup public.

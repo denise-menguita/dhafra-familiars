@@ -16,6 +16,7 @@ const CFG = {
   lostMs: 3000,       // clear the warning if no animal has been seen for this long
   tickMs: 600,        // time between detection checks
   minConf: 0.7,       // custom model confidence needed to accept a species
+  upload: true,       // show the "Upload photo" button on the camera screen
   demo: new URLSearchParams(location.search).has("demo") // ?demo=1 turns the distance warning off for desk testing
 };
 
@@ -33,6 +34,21 @@ const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
 const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (S.p[a.id] ? '<img alt="' + esc(a.n) + '" src="' + S.p[a.id] + '">' : a.e) + "</div>";
 
+/* Familiars list, grouped by rarity. Change TIER_ORDER to reorder the sections. */
+const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
+function dexHTML() {
+  const cell = a => {
+    const f = S.f.includes(a.id);
+    return '<button class="cell' + (f ? "" : " lock") + '" onclick="' + (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' + orb(a) + (f ? esc(a.n) : "???") + "</button>";
+  };
+  const secs = TIER_ORDER.map(t => {
+    const l = A.filter(a => a.r === t); if (!l.length) return "";
+    const n = l.filter(a => S.f.includes(a.id)).length;
+    return '<h3 class="sec t-' + t + '">' + t + " <span>" + n + "/" + l.length + '</span></h3><div class="grid">' + l.map(cell).join("") + "</div>";
+  }).join("");
+  return '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">Tap an undiscovered animal for a hint on how to find it.</p>' + secs + '<button class="lnk" id="rs" onclick="reset()">Reset progress</button></div>';
+}
+
 /* ---------- Screens ---------- */
 function show(n) {
   stopCam(); flash = false;
@@ -40,12 +56,10 @@ function show(n) {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
     signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="nm" placeholder="Your name" aria-label="Your name"><button class="btn" onclick="S.u=($(\'#nm\').value||\'Explorer\').trim();sv();show(\'explore\')">Sign up</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
-    explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div></div>' +
+    explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
       '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +
-      '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)">',
-    dex: '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">' + (S.u ? esc(S.u) + ", tap" : "Tap") + ' a locked animal for a hint on where to find it.</p><div class="grid">' +
-      A.map(a => { const f = S.f.includes(a.id); return '<button class="cell' + (f ? "" : " lock") + '" onclick="' + (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' + orb(a) + (f ? esc(a.n) : "???") + '<span class="tier t-' + a.r + '">' + a.r + "</span></button>"; }).join("") +
-      '</div><button class="lnk" id="rs" onclick="reset()">Reset progress</button></div>'
+      '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)"><input id="fu" type="file" accept="image/*" hidden onchange="pickFile(this)">',
+    dex: dexHTML()
   };
   $("#scr").innerHTML = m[n]; $("#scr").scrollTop = 0;
   $("#nav").hidden = !(n === "explore" || n === "dex");
@@ -127,7 +141,7 @@ function toggleFlash() {
 
 /* ---------- Distance sensing and the too-close warning ---------- */
 function crop(v, b, m) {
-  const w = v.videoWidth, h = v.videoHeight;
+  const w = v.videoWidth || v.width, h = v.videoHeight || v.height;
   let x = 0, y = 0, cw = w, ch = h;
   if (b) {
     const px = b[2] * m, py = b[3] * m;
@@ -196,15 +210,20 @@ function pickFile(inp) {
   im.onload = () => {
     const s = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
-    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); shoot(c);
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); shoot(c, true);
   };
   im.src = URL.createObjectURL(f);
 }
-async function shoot(c) {
+async function shoot(c, upload) {
   busy = true; const bz = $("#busy"); if (bz) bz.style.display = "grid";
   try {
     await loadModels();
-    const r = await recognise(c);
+    let r = null;
+    if (upload && det) { // uploaded photos: find the animal first, then crop to it for a better match
+      const o = (await det.detect(c)).filter(x => COCO_ANIMALS.includes(x.class) && x.score > 0.4).sort((p, q) => q.bbox[2] * q.bbox[3] - p.bbox[2] * p.bbox[3])[0];
+      if (o) r = await recognise(crop(c, o.bbox, 0.15));
+    }
+    if (!r) r = await recognise(c);
     if (r) {
       const nw = !S.f.includes(r.id);
       if (nw) { S.f.push(r.id); S.p[r.id] = thumb(c); sv(); }

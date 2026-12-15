@@ -167,7 +167,7 @@ function show(n) {
 function bio(id, nw) {
   const a = byId(id); stopCam(); $("#nav").hidden = true;
   $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
-    '<h2 style="text-align:center">' + esc(a.n) + '</h2><div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
+    '<h2 style="text-align:center">' + esc(a.n) + '</h2>' + (a.s ? '<p class="scientific" style="text-align:center"><i>' + esc(a.s) + '</i></p>' : "") + '<div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
     "<p>" + esc(a.t) + "</p><p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
   $("#scr").scrollTop = 0;
 }

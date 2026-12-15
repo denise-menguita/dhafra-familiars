@@ -26,13 +26,54 @@ let stream = null, det = null, mob = null, tm = null, tmLabels = [], modelsP = n
 let timer = null, flash = false, busy = false, rs = false;
 let tooClose = false, farCount = 0, lastSeen = 0, box = null, guessed = null;
 
-try { const j = localStorage.getItem("df3"); if (j) S = Object.assign(S, JSON.parse(j)); } catch (e) {}
-const sv = () => { try { localStorage.setItem("df3", JSON.stringify(S)); } catch (e) {} };
+let account = null;
+const cloud = window.DHAFRA_CLOUD;
+function localRead(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch (e) { return fallback; }
+}
+function localWrite(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+}
+const guestKey = "df3guest";
+const photoKey = id => "df3photos:" + id;
+function loadGuest() {
+  // Never reuse another signed-in player's old device-wide progress.
+  const legacy = localRead("df3", {});
+  const guest = localRead(guestKey, legacy.u ? {} : legacy);
+  account = null;
+  S = { f: Array.isArray(guest.f) ? guest.f.filter(id => byId(id)) : [], u: "", p: guest.p || {} };
+}
+function saveLocal() {
+  if (account) localWrite(photoKey(account.id), S.p);
+  else localWrite(guestKey, { f: S.f, p: S.p });
+}
+async function loadAccount(user) {
+  const { data, error } = await cloud.from("discoveries").select("animal_id").eq("user_id", user.id);
+  if (error) throw error;
+  const found = [...new Set(data.map(row => row.animal_id).filter(id => byId(id)))];
+  account = user;
+  const photos = localRead(photoKey(user.id), {});
+  S = { f: found, u: user.email || "", p: Object.fromEntries(Object.entries(photos).filter(([id]) => found.includes(id))) };
+}
+async function addDiscovery(id, photo, owner) {
+  if ((account?.id || null) !== owner) throw new Error("Account changed. Try again.");
+  if (owner) {
+    const { error } = await cloud.from("discoveries").upsert(
+      { user_id: owner, animal_id: id }, { onConflict: "user_id,animal_id", ignoreDuplicates: true }
+    );
+    if (error) throw error;
+  }
+  if ((account?.id || null) !== owner) throw new Error("Account changed. Try again.");
+  if (!S.f.includes(id)) S.f.push(id);
+  S.p[id] = photo;
+  saveLocal();
+}
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
-const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (S.p[a.id] ? '<img alt="' + esc(a.n) + '" src="' + S.p[a.id] + '">' : a.e) + "</div>";
+const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : a.e) + "</div>";
 
 /* Familiars list, grouped by rarity. Change TIER_ORDER to reorder the sections. */
 const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
@@ -46,49 +87,71 @@ function dexHTML() {
     const n = l.filter(a => S.f.includes(a.id)).length;
     return '<h3 class="sec t-' + t + '">' + t + " <span>" + n + "/" + l.length + '</span></h3><div class="grid">' + l.map(cell).join("") + "</div>";
   }).join("");
-  return '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">Tap an undiscovered animal for a hint on how to find it.</p>' + secs + '<button class="lnk" id="rs" onclick="reset()">Reset progress</button></div>';
+  return '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">Tap an undiscovered animal for a hint on how to find it.</p>' + secs + '<button class="lnk" id="rs" onclick="reset()">Reset progress</button>' + (account ? '<p class="mut cloudnote">Signed in as ' + esc(account.email || "player") + '<br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' : '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') + '</div>';
 }
 
-/* ---------- Accounts (saved on this device only) ---------- */
-const ACC = "df3acc";
-const accts = () => { try { return JSON.parse(localStorage.getItem(ACC)) || {}; } catch (e) { return {}; } };
-const toHex = b => Array.from(b).map(x => x.toString(16).padStart(2, "0")).join("");
-const fromHex = s => Uint8Array.from(s.match(/../g).map(x => parseInt(x, 16)));
-async function hashPw(pw, salt) {
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
-  return toHex(new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 100000, hash: "SHA-256" }, k, 256)));
-}
+/* ---------- Accounts (Supabase Auth) ---------- */
 function authErr(m) { const e = $("#err"); if (e) e.textContent = m; }
+let authBusy = false;
+function authWait(on) {
+  authBusy = on;
+  document.querySelectorAll("#scr button").forEach(btn => btn.disabled = on);
+}
+async function enterAccount(user) {
+  await loadAccount(user);
+  show("dex");
+}
 async function signUp() {
-  const u = $("#un").value.trim(), p = $("#pw").value, p2 = $("#pw2").value, key = u.toLowerCase();
-  if (u.length < 3) return authErr("Username must be at least 3 characters.");
+  if (authBusy) return;
+  if (!cloud) return authErr("Cloud login is not configured.");
+  const email = $("#un").value.trim(), p = $("#pw").value, p2 = $("#pw2").value;
+  if (!email || !$("#un").checkValidity()) return authErr("Enter a valid email address.");
   if (p.length < 10 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9]/.test(p))
-  return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
-  if (p !== p2) return authErr("Passwords don’t match.");
-  const all = accts();
-  if (all[key]) return authErr("That username is taken. Try another or log in.");
+    return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
+  if (p !== p2) return authErr("Passwords don't match.");
+  authErr("Creating your account..."); authWait(true);
   try {
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    all[key] = { u, salt: toHex(salt), h: await hashPw(p, salt) };
-    localStorage.setItem(ACC, JSON.stringify(all));
-  } catch (e) { return authErr("Couldn’t save your login on this device."); }
-  S.u = u; sv(); show("explore");
+    const { data, error } = await cloud.auth.signUp({ email, password: p });
+    if (error) throw error;
+    if (!data.session) {
+      show("login");
+      authErr("Check your email to confirm your account, then log in.");
+    } else await enterAccount(data.session.user);
+  } catch (e) { authErr(e.message || "Couldn't create your account."); }
+  finally { authWait(false); }
 }
 async function logIn() {
-  const u = $("#un").value.trim(), p = $("#pw").value, a = accts()[u.toLowerCase()];
+  if (authBusy) return;
+  if (!cloud) return authErr("Cloud login is not configured.");
+  const email = $("#un").value.trim(), password = $("#pw").value;
+  if (!email || !password) return authErr("Enter your email and password.");
+  authErr("Logging in..."); authWait(true);
   try {
-    if (!a || await hashPw(p, fromHex(a.salt)) !== a.h) return authErr("Username or password is incorrect.");
-  } catch (e) { return authErr("Couldn’t log in on this device."); }
-  S.u = a.u; sv(); show("explore");
+    const { data, error } = await cloud.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    await enterAccount(data.user);
+  } catch (e) { authErr(e.message || "Couldn't log in."); }
+  finally { authWait(false); }
+}
+async function logOut() {
+  if (authBusy) return;
+  authWait(true);
+  try {
+    const { error } = await cloud.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    loadGuest();
+    show("welcome");
+  } catch (e) { modal("<p>Couldn't log out. Please try again.</p>", "Got it"); }
+  finally { authWait(false); }
 }
 
 /* ---------- Screens ---------- */
 function show(n) {
-  stopCam(); flash = false;
+  stopCam(); flash = false; rs = false;
   const m = {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
-    signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="mut" style="font-size:13px;max-width:300px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
-    login: '<div class="c ctr"><h2>Log in</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="logIn()">Log in</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
+    signup: '<div class="c ctr"><h2>Sign up</h2><input type="email" id="un" placeholder="Email address" aria-label="Email address" autocomplete="email"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="mut" style="font-size:13px;max-width:300px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="mut" style="font-size:13px">Your discoveries sync across devices. Photos and guest progress stay on this device.</p><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
+    login: '<div class="c ctr"><h2>Log in</h2><input type="email" id="un" placeholder="Email address" aria-label="Email address" autocomplete="email"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="logIn()">Log in</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
       '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +
@@ -114,7 +177,21 @@ function modal(h, b) {
   m.innerHTML = '<div class="mc" onclick="event.stopPropagation()">' + h + '<button class="btn" style="min-width:140px;padding:12px 28px">' + b + "</button></div>";
   m.querySelector("button").onclick = () => m.remove(); $("#app").appendChild(m); m.querySelector("button").focus();
 }
-function reset() { const r = $("#rs"); if (!rs) { rs = true; r.textContent = "Tap again to reset"; return; } S.f = []; S.p = {}; sv(); rs = false; show("dex"); }
+async function reset() {
+  const r = $("#rs");
+  if (!rs) { rs = true; r.textContent = "Tap again to reset"; return; }
+  const owner = account?.id || null;
+  r.disabled = true;
+  try {
+    if (owner) {
+      const { error } = await cloud.from("discoveries").delete().eq("user_id", owner);
+      if (error) throw error;
+    }
+    if ((account?.id || null) !== owner) return;
+    S.f = []; S.p = {}; saveLocal(); show("dex");
+  } catch (e) { modal("<p>Couldn't reset progress. Check your connection and try again.</p>", "Got it"); }
+  finally { rs = false; r.disabled = false; r.textContent = "Reset progress"; }
+}
 
 /* ---------- Models ---------- */
 function loadModels() {
@@ -249,6 +326,7 @@ function pickFile(inp) {
   im.src = URL.createObjectURL(f);
 }
 async function shoot(c, upload) {
+  const owner = account?.id || null;
   busy = true; const bz = $("#busy"); if (bz) bz.style.display = "grid";
   try {
     await loadModels();
@@ -259,8 +337,17 @@ async function shoot(c, upload) {
     }
     if (!r) r = await recognise(c);
     if (r) {
+      if ((account?.id || null) !== owner) throw new Error("Account changed");
       const nw = !S.f.includes(r.id);
-      if (nw) { S.f.push(r.id); S.p[r.id] = thumb(c); sv(); }
+      if (nw) {
+        try { await addDiscovery(r.id, thumb(c), owner); }
+        catch (e) {
+          busy = false;
+          const b = $("#busy"); if (b) b.style.display = "none";
+          modal("<p>Animal identified, but progress couldn't be saved. Check your connection and try again.</p>", "Got it");
+          return;
+        }
+      }
       busy = false; bio(r.id, nw); return;
     }
     modal("<h2>Not a Familiar yet</h2><p>I couldn’t match this to an animal in the game. Try a closer, clearer photo.</p>", "Try again");
@@ -271,5 +358,18 @@ async function shoot(c, upload) {
 }
 
 /* ---------- Start ---------- */
-fetch("animals.json").then(r => r.json()).then(d => { A = d; show("welcome"); })
-  .catch(() => { $("#scr").innerHTML = '<div class="c ctr"><p>Couldn’t load animals.json. Serve this folder over HTTP (or GitHub Pages) instead of opening the file directly.</p></div>'; });
+fetch("animals.json").then(r => {
+  if (!r.ok) throw new Error("Couldn't load animals");
+  return r.json();
+}).then(async d => {
+  A = d;
+  loadGuest();
+  if (cloud) {
+    try {
+      const { data, error } = await cloud.auth.getSession();
+      if (error) throw error;
+      if (data.session) { await enterAccount(data.session.user); return; }
+    } catch (e) { show("login"); authErr("Couldn't restore your online progress. Please log in again."); return; }
+  }
+  show("welcome");
+}).catch(() => { $("#scr").innerHTML = '<div class="c ctr"><p>Couldn&#39;t load animals.json. Serve this folder over HTTP (or GitHub Pages) instead of opening the file directly.</p></div>'; });

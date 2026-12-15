@@ -66,7 +66,6 @@ async function signUp() {
   return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
   if (p !== p2) return authErr("Passwords don’t match.");
   const all = accts();
-  <p class="mut" style="font-size:13px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p>
   if (all[key]) return authErr("That username is taken. Try another or log in.");
   try {
     const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -88,7 +87,7 @@ function show(n) {
   stopCam(); flash = false;
   const m = {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
-    signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
+    signup: '<div class="c ctr"><h2>Sign up</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="mut" style="font-size:13px;max-width:300px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
     login: '<div class="c ctr"><h2>Log in</h2><input type="text" id="un" placeholder="Username" aria-label="Username" autocomplete="username"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="logIn()">Log in</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +

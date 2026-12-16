@@ -20,6 +20,28 @@ const CFG = {
   demo: new URLSearchParams(location.search).has("demo") // ?demo=1 turns the distance warning off for desk testing
 };
 
+const FACTS = {
+  oryx: ["Known in Arabic as Al Maha.", "Both males and females have horns."],
+  gazelle: ["Its pale coat reflects sunlight and helps it stay cool.", "It gets much of its water from the plants it eats."],
+  sandcat: ["Thick fur on its paws protects them from hot sand.", "Its large, low-set ears can hear prey moving under the sand."],
+  ruppell: ["Furry soles protect its feet from hot sand.", "Look for the white tip on its tail."],
+  fox: ["A male is called a dog fox and a female a vixen.", "Its large ears help it lose heat."],
+  porcupine: ["It cannot shoot its quills.", "It rattles its quills to warn off predators."],
+  dhab: ["It stores fat in its thick tail.", "It is darker when cool and turns paler as it warms up."],
+  monitor: ["It smells with its forked tongue.", "Its slit-shaped nostrils help keep sand out."],
+  houbara: ["Males show off by raising their neck feathers and running.", "The female raises the chicks on her own."],
+  sooty: ["It breeds in late summer and feeds its chicks on migrating birds.", "Many spend the winter in Madagascar."],
+  flamingo: ["Its pink colour comes from pigments in its food.", "It feeds with its head upside down."],
+  osprey: ["It can turn an outer toe backwards to grip slippery fish.", "It can close its nostrils when it dives."],
+  cormorant: ["It lives only around the Arabian Peninsula and Gulf region.", "It swims underwater to chase fish."],
+  owl: ["It is also called the Pharaoh eagle-owl.", "Females are larger than males."],
+  peregrine: ["Its name means 'wanderer'.", "Females are bigger than males, which are called tiercels.", "A third eyelid protects its eyes during a dive."],
+  dugong: ["It is more closely related to elephants than to dolphins.", "Adult males, and some older females, have small tusks."],
+  humpback: ["It has a hump under its back fin.", "It usually stays in small groups close to shore."],
+  bottlenose: ["Each dolphin has its own signature whistle, like a name.", "It sleeps with half of its brain awake."],
+  hawksbill: ["Its narrow beak pulls sponges out of reef cracks.", "Warmer sand produces more female hatchlings."],
+  greenturtle: ["It is named for its greenish fat, not its shell.", "Adult males have longer tails than females."]
+};
 const LEGACY_ANIMAL_IDS = {
   "oryx": "arabian_oryx",
   "gazelle": "arabian_sand_gazelle",
@@ -193,10 +215,17 @@ function show(n) {
 }
 
 function bio(id, nw) {
-  const a = byId(id); stopCam(); $("#nav").hidden = true;
+  const a = byId(id);
+  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || []; stopCam(); $("#nav").hidden = true;
   $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
     '<h2 style="text-align:center">' + esc(a.n) + '</h2>' + (a.s ? '<p class="scientific" style="text-align:center"><i>' + esc(a.s) + '</i></p>' : "") + '<div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
-    "<p>" + esc(a.t) + "</p><p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
+    "<p>" + esc(a.t) + "</p>" +
+(facts.length
+  ? "<h3>Fun Facts</h3><ul>" +
+    facts.map(x => "<li>" + esc(x) + "</li>").join("") +
+    "</ul>"
+  : "") +
+"<p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
   $("#scr").scrollTop = 0;
 }
 function hint(id) { const a = byId(id); modal('<div class="orb" style="filter:grayscale(1) brightness(0);opacity:.35">' + a.e + "</div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }

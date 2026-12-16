@@ -42,6 +42,29 @@ const FACTS = {
   hawksbill: ["Its narrow beak pulls sponges out of reef cracks.", "Warmer sand produces more female hatchlings."],
   greenturtle: ["It is named for its greenish fat, not its shell.", "Adult males have longer tails than females."]
 };
+const LEGACY_ANIMAL_IDS = {
+  "oryx": "arabian_oryx",
+  "gazelle": "arabian_sand_gazelle",
+  "sandcat": "sand_cat",
+  "ruppell": "ruppells_fox",
+  "fox": "arabian_red_fox",
+  "porcupine": "indian_crested_porcupine",
+  "dhab": "egyptian_spiny_tailed_lizard",
+  "monitor": "desert_monitor",
+  "houbara": "asian_houbara_bustard",
+  "sooty": "sooty_falcon",
+  "flamingo": "greater_flamingo",
+  "osprey": "osprey",
+  "cormorant": "socotra_cormorant",
+  "owl": "desert_eagle_owl",
+  "peregrine": "peregrine_falcon",
+  "dugong": "dugong",
+  "humpback": "indian_ocean_humpback_dolphin",
+  "bottlenose": "indo_pacific_bottlenose_dolphin",
+  "hawksbill": "hawksbill_turtle",
+  "greenturtle": "green_turtle"
+};
+function normalizeAnimalId(id) { return LEGACY_ANIMAL_IDS[id] || id; }
 
 let A = [];
 let S = { f: [], u: "", p: {} };
@@ -65,7 +88,11 @@ function loadGuest() {
   const legacy = localRead("df3", {});
   const guest = localRead(guestKey, legacy.u ? {} : legacy);
   account = null;
-  S = { f: Array.isArray(guest.f) ? guest.f.filter(id => byId(id)) : [], u: "", p: guest.p || {} };
+  S = {
+    f: Array.isArray(guest.f) ? [...new Set(guest.f.map(normalizeAnimalId).filter(id => byId(id)))] : [],
+    u: "",
+    p: Object.fromEntries(Object.entries(guest.p || {}).map(([id, photo]) => [normalizeAnimalId(id), photo]))
+  };
 }
 function saveLocal() {
   if (account) localWrite(photoKey(account.id), S.p);
@@ -74,10 +101,10 @@ function saveLocal() {
 async function loadAccount(user) {
   const { data, error } = await cloud.from("discoveries").select("animal_id").eq("user_id", user.id);
   if (error) throw error;
-  const found = [...new Set(data.map(row => row.animal_id).filter(id => byId(id)))];
+  const found = [...new Set(data.map(row => normalizeAnimalId(row.animal_id)).filter(id => byId(id)))];
   account = user;
   const photos = localRead(photoKey(user.id), {});
-  S = { f: found, u: user.email || "", p: Object.fromEntries(Object.entries(photos).filter(([id]) => found.includes(id))) };
+  S = { f: found, u: user.email || "", p: Object.fromEntries(Object.entries(photos).filter(([id]) => found.includes(normalizeAnimalId(id))).map(([id, photo]) => [normalizeAnimalId(id), photo])) };
 }
 async function addDiscovery(id, photo, owner) {
   if ((account?.id || null) !== owner) throw new Error("Account changed. Try again.");
@@ -188,13 +215,14 @@ function show(n) {
 }
 
 function bio(id, nw) {
-  const a = byId(id); stopCam(); $("#nav").hidden = true;
+  const a = byId(id);
+  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || []; stopCam(); $("#nav").hidden = true;
   $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
-    '<h2 style="text-align:center">' + esc(a.n) + '</h2><div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
+    '<h2 style="text-align:center">' + esc(a.n) + '</h2>' + (a.s ? '<p class="scientific" style="text-align:center"><i>' + esc(a.s) + '</i></p>' : "") + '<div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
     "<p>" + esc(a.t) + "</p>" +
-(FACTS[a.id]
+(facts.length
   ? "<h3>Fun Facts</h3><ul>" +
-    FACTS[a.id].map(x => "<li>" + esc(x) + "</li>").join("") +
+    facts.map(x => "<li>" + esc(x) + "</li>").join("") +
     "</ul>"
   : "") +
 "<p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";

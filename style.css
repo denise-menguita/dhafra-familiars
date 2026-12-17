@@ -65,3 +65,23 @@ background:rgba(170,30,30,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter
 .sec{display:flex;justify-content:space-between;align-items:baseline;font-size:18px;margin:10px 0 0;padding-bottom:4px;border-bottom:2px solid currentColor}
 .sec span{font-size:14px;font-weight:700}
 .up{position:absolute;left:12px;bottom:12px;z-index:1;background:#0009;color:#fff;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+
+
+
+/* Sign in and create account */
+.auth{width:100%;max-width:440px;margin:0 auto;justify-content:center;gap:10px}
+.auth .orb{align-self:center;flex-shrink:0;color:var(--acc)}
+.auth .paw{width:48px;height:48px}
+.auth h2,.auth .sub,.auth .switch{text-align:center}
+.auth .sub{margin-bottom:8px}
+.auth label{font-weight:900;margin-top:4px}
+.auth input[type]{width:100%;max-width:none}
+.auth .field{position:relative}
+.auth .field input{padding-right:54px}
+.peek{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;display:grid;place-items:center;background:none;border:0;color:var(--mut);cursor:pointer}
+.peek svg{width:22px;height:22px}
+.peek .eyeoff,.peek.on .eye{display:none}
+.peek.on .eyeoff{display:block}
+.auth .btn{width:100%;border-radius:14px}
+.auth .small{font-size:13px}
+.auth .err{text-align:center}

@@ -195,13 +195,45 @@ async function logOut() {
   finally { authWait(false); }
 }
 
+const svg = (cls, d) => '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const PAW = svg("paw", '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.05q-.65-2.04-2.66-2.71A3.5 3.5 0 0 1 5.5 10Z"/>');
+const EYE = svg("eye", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>');
+const EYE_OFF = svg("eyeoff", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>');
+
+function pwField(id, label, auto) {
+  return '<label for="' + id + '">' + label + '</label><div class="field"><input type="password" id="' + id + '" placeholder="' + label + '" autocomplete="' + auto + '"><button type="button" class="peek" onclick="togglePw(this)" aria-label="Show password">' + EYE + EYE_OFF + '</button></div>';
+}
+function togglePw(btn) {
+  const i = btn.previousElementSibling, showing = i.type === "password";
+  i.type = showing ? "text" : "password";
+  btn.classList.toggle("on", showing);
+  btn.setAttribute("aria-label", showing ? "Hide password" : "Show password");
+}
+function authHTML(signup) {
+  return '<form class="c auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
+    '<div class="orb">' + PAW + '</div>' +
+    '<h2>' + (signup ? "Create an Account" : "Sign In") + '</h2>' +
+    '<p class="mut sub">' + (signup ? "Join the Dhafra Familiars community" : "Welcome to Dhafra Familiars") + '</p>' +
+    '<label for="un">Email address</label><input type="email" id="un" placeholder="Enter your email address" autocomplete="email">' +
+    pwField("pw", "Password", signup ? "new-password" : "current-password") +
+    (signup ? pwField("pw2", "Re-enter password", "new-password") +
+      '<p class="mut small">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="mut small">Your discoveries sync across devices. Photos and guest progress stay on this device.</p>' : "") +
+    '<p class="err" id="err" role="alert"></p>' +
+    '<button type="submit" class="btn">' + (signup ? "Create Account" : "Sign In") + '</button>' +
+    (signup
+      ? '<button type="button" class="lnk" onclick="show(\'login\')">I already have an account</button><button type="button" class="lnk" onclick="show(\'guest\')">Continue as guest</button>'
+      : '<p class="switch">Don\'t have an account? <button type="button" class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
+    '</form>';
+}
+
+
 /* ---------- Screens ---------- */
 function show(n) {
   stopCam(); flash = false; rs = false;
   const m = {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
-    signup: '<div class="c ctr"><h2>Sign up</h2><input type="email" id="un" placeholder="Email address" aria-label="Email address" autocomplete="email"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="new-password"><input type="password" id="pw2" placeholder="Re-enter password" aria-label="Re-enter password" autocomplete="new-password"><p class="mut" style="font-size:13px;max-width:300px">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="mut" style="font-size:13px">Your discoveries sync across devices. Photos and guest progress stay on this device.</p><p class="err" id="err" role="alert"></p><button class="btn" onclick="signUp()">Sign up</button><button class="lnk" onclick="show(\'login\')">I already have an account</button><button class="lnk" onclick="show(\'guest\')">Continue as guest</button></div>',
-    login: '<div class="c ctr"><h2>Log in</h2><input type="email" id="un" placeholder="Email address" aria-label="Email address" autocomplete="email"><input type="password" id="pw" placeholder="Password" aria-label="Password" autocomplete="current-password"><p class="err" id="err" role="alert"></p><button class="btn" onclick="logIn()">Log in</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
+    signup: authHTML(true),
+    login: authHTML(false),
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
     explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
       '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +

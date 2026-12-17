@@ -123,21 +123,35 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
-const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : a.e) + "</div>";
+const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : '<span class="animal-mark">' + a.e + '</span>') + "</div>";
 
 /* Familiars list, grouped by rarity. Change TIER_ORDER to reorder the sections. */
 const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
 function dexHTML() {
   const cell = a => {
     const f = S.f.includes(a.id);
-    return '<button class="cell' + (f ? "" : " lock") + '" onclick="' + (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' + orb(a) + (f ? esc(a.n) : "???") + "</button>";
+    return '<button class="cell' + (f ? "" : " lock") + '" onclick="' +
+      (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' +
+      orb(a) + '<span class="animal-name">' + (f ? esc(a.n) : "???") + '</span></button>';
   };
   const secs = TIER_ORDER.map(t => {
     const l = A.filter(a => a.r === t); if (!l.length) return "";
     const n = l.filter(a => S.f.includes(a.id)).length;
-    return '<h3 class="sec t-' + t + '">' + t + " <span>" + n + "/" + l.length + '</span></h3><div class="grid">' + l.map(cell).join("") + "</div>";
+    return '<section class="rarity-group t-' + t + '"><h3 class="sec">' + t +
+      '<span>' + n + '/' + l.length + '</span></h3><div class="grid">' +
+      l.map(cell).join("") + '</div></section>';
   }).join("");
-  return '<div class="c"><h2>Familiars <span class="mut">' + S.f.length + "/" + A.length + '</span></h2><p class="mut">Tap an undiscovered animal for a hint on how to find it.</p>' + secs + '<button class="lnk" id="rs" onclick="reset()">Reset progress</button>' + (account ? '<p class="mut cloudnote">Signed in as ' + esc(account.email || "player") + '<br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' : '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') + '</div>';
+  const count = S.f.length;
+  return '<div class="c collection"><header class="collection-head"><h2>Familiars</h2>' +
+    '<div class="progress-card"><div class="progress-label"><span>Discovered</span><strong>' +
+    count + ' <span>/ ' + A.length + '</span></strong></div><progress value="' + count +
+    '" max="' + Math.max(1, A.length) + '" aria-label="Animals discovered"></progress></div>' +
+    '<p class="mut">Tap an undiscovered animal for a hint.</p></header>' + secs +
+    '<footer class="collection-footer">' +
+    (account ? '<p class="mut cloudnote">Signed in as <strong>' + esc(account.email || "player") +
+    '</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
+    '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') +
+    '<button class="lnk reset-link" id="rs" onclick="reset()">Reset progress</button></footer></div>';
 }
 
 /* ---------- Accounts (Supabase Auth) ---------- */
@@ -229,6 +243,7 @@ function authHTML(signup) {
 
 /* ---------- Screens ---------- */
 function show(n) {
+  $("#app").dataset.screen = n;
   stopCam(); flash = false; rs = false;
   const m = {
     welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
@@ -247,6 +262,7 @@ function show(n) {
 }
 
 function bio(id, nw) {
+  $("#app").dataset.screen = "bio";
   const a = byId(id);
   const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || []; stopCam(); $("#nav").hidden = true;
   $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
@@ -260,7 +276,7 @@ function bio(id, nw) {
 "<p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
   $("#scr").scrollTop = 0;
 }
-function hint(id) { const a = byId(id); modal('<div class="orb" style="filter:grayscale(1) brightness(0);opacity:.35">' + a.e + "</div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }
+function hint(id) { const a = byId(id); modal('<div class="orb hint-orb"><span class="animal-mark">' + a.e + "</span></div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }
 function modal(h, b) {
   const m = document.createElement("div"); m.className = "md"; m.onclick = () => m.remove();
   m.innerHTML = '<div class="mc" onclick="event.stopPropagation()">' + h + '<button class="btn" style="min-width:140px;padding:12px 28px">' + b + "</button></div>";

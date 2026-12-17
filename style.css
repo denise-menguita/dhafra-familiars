@@ -363,3 +363,46 @@ nav button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 button:disabled{cursor:not-allowed}
 @media(max-width:390px){.atlas-catalogue-head{gap:10px}.atlas-collection-count strong{font-size:30px}.atlas-result-line{align-items:flex-start;gap:5px}.entry-screen{padding-left:16px;padding-right:16px}.atlas-profile{padding-left:12px;padding-right:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Al Dhafra palette — neutral atlas chrome, desert gold and marine accents. */
+:root{
+ --bg:#F5EFE2;--card:#FFFCF5;--ink:#18211F;--mut:#5F625A;--line:#D7D2C5;
+ --acc:#795616;--on:#FFFFFF;--sand:#C9A66B;--marine:#328F91;--conserve:#35664A;
+ --danger:#992F2A;--warn:#F8E7E1;--warnink:#7A2823;
+ --common:#59636A;--t2:#216B4D;--t3:#2E629A;--t4:#80550E;
+ --desert-art:#E9D9BA;--desert-ink:#624C2B;--coast-art:#D3E3DA;--coast-ink:#325E50;
+ --sea-art:#BCDCE0;--sea-ink:#23555B;
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  --bg:#18211F;--card:#222C28;--ink:#F5EFE2;--mut:#B4C1B8;--line:#3D4943;
+  --acc:#C9A66B;--on:#18211F;--sand:#C9A66B;--marine:#69BCBC;--conserve:#91C49B;
+  --danger:#F0A096;--warn:#482824;--warnink:#F5C8BA;
+  --common:#B4BCC1;--t2:#78C9A1;--t3:#8CBCE5;--t4:#E8BD75;
+  --desert-art:#5B4930;--desert-ink:#F2D7AA;--coast-art:#304D43;--coast-ink:#C9E3D3;
+  --sea-art:#28494D;--sea-ink:#C1E6E7;
+ }
+}
+.t-Common{color:var(--common)}
+.t-Uncommon{color:var(--t2)}
+.t-Rare{color:var(--t3)}
+.t-Legendary{color:var(--t4)}
+.cover-habitat.cover-desert,.specimen-image.habitat-desert,.atlas-card-art.habitat-desert{background:var(--desert-art);color:var(--desert-ink)}
+.cover-habitat.cover-coast,.specimen-image.habitat-coast,.atlas-card-art.habitat-coast{background:var(--coast-art);color:var(--coast-ink)}
+.cover-habitat.cover-sea,.specimen-image.habitat-sea,.atlas-card-art.habitat-sea{background:var(--sea-art);color:var(--sea-ink)}
+.cover-habitat .animal-mark{opacity:.72}
+@media(prefers-color-scheme:dark){.cover-habitat .animal-mark{filter:grayscale(1) brightness(0) invert(1);opacity:.6}}
+.atlas-no-photo{color:inherit}
+.atlas-cell.undiscovered .atlas-card-art.habitat-desert{background:color-mix(in srgb,var(--desert-art) 18%,var(--bg))}
+.atlas-cell.undiscovered .atlas-card-art.habitat-coast{background:color-mix(in srgb,var(--coast-art) 18%,var(--bg))}
+.atlas-cell.undiscovered .atlas-card-art.habitat-sea{background:color-mix(in srgb,var(--sea-art) 18%,var(--bg))}
+.atlas-cell.discovered{border-color:var(--conserve)}
+.atlas-cell.discovered .atlas-cell-meta .atlas-icon{color:var(--conserve)}
+.atlas-protection{background:color-mix(in srgb,var(--conserve) 9%,var(--card));border-color:color-mix(in srgb,var(--conserve) 38%,var(--line))}
+.atlas-protection .atlas-section-title .atlas-icon,.account-privacy .atlas-icon{color:var(--conserve)}
+.camera-indicator[data-state=live]::before{background:var(--conserve)}
+.atlas-view{background:#15201E}
+.atlas-view .warn.on{background:#612923F5;color:#FFF4EA}
+.atlas-auth .err[data-kind=error],.err{color:var(--danger)}
+.atlas-auth .err[data-kind=status],.atlas-auth .err[data-kind=notice]{color:var(--mut)}
+.specimen-new{background:var(--sand);color:#18211F}

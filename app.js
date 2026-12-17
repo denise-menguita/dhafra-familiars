@@ -261,19 +261,68 @@ function show(n) {
   if (n === "explore") startCam();
 }
 
+/* Atlas profile: one icon language for observation, habitat and diet. */
+const ATLAS_ICONS = {
+  back: '<path d="m12 19-7-7 7-7M5 12h14"/>',
+  desert: '<circle cx="17" cy="6" r="2"/><path d="M2 18c4-5 7-7 10-7s6 4 10 7M2 21h20"/>',
+  coast: '<path d="M3 11c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M5 5h14"/>',
+  sea: '<path d="M2 7c3 4 7 4 10 0s7-4 10 0M2 13c3 4 7 4 10 0s7-4 10 0M2 19c3 4 7 4 10 0s7-4 10 0"/>',
+  leaf: '<path d="M20 4c-9 0-15 3-15 10a5 5 0 0 0 5 5c7 0 10-6 10-15ZM4 21l10-10"/>',
+  seed: '<path d="M12 20V10M12 13C5 13 4 8 4 5c5 0 8 3 8 8ZM12 10c0-4 3-7 8-7 0 5-3 7-8 7"/>',
+  fruit: '<path d="M12 7c-4-5-10 0-8 7 1 4 4 7 8 5 4 2 7-1 8-5 2-7-4-12-8-7ZM12 7c0-3 2-5 5-5"/>',
+  fish: '<path d="M2 12c5-7 12-7 17 0-5 7-12 7-17 0Zm17 0 3-4v8l-3-4Z"/><circle cx="6.5" cy="11" r=".7"/>',
+  bird: '<path d="M3 13c4 0 6-4 9-6 3-2 6 0 6 3l4 2-4 2c-1 4-4 6-8 6H5l3-4-5-3Z"/><circle cx="16" cy="10" r=".5"/>',
+  insect: '<path d="M8 8h8M12 8v12M8 9a6 6 0 0 0 0 11h8a6 6 0 0 0 0-11M6 11H3m3 5H3m15-5h3m-3 5h3M9 7 7 3m8 4 2-4"/>',
+  paw: '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5" cy="10" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="19" cy="10" r="2"/>',
+  reptile: '<path d="M4 18c3-5 5-8 9-8 3 0 4 2 4 4 0 3 4 4 5 0M10 12 6 8m7 7-4 4m4-9 2-4"/>',
+  egg: '<path d="M20 14a8 8 0 0 1-16 0c0-5 4-11 8-11s8 6 8 11Z"/>',
+  squid: '<path d="M12 2 5 12h14L12 2ZM8 12v5l-3 3m7-8v9m4-9v5l3 3"/>',
+  shell: '<path d="M3 17c-1-7 4-12 9-12s10 5 9 12l-9 3-9-3Zm9-12v15M7 7l5 13m5-13-5 13"/>',
+  shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  camera: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/>',
+  book: '<path d="M12 5v16M3 5c3-2 6-2 9 0 3-2 6-2 9 0v15c-3-2-6-2-9 0-3-2-6-2-9 0Z"/>'
+};
+const atlasIcon = name => '<svg class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
+const DIET_ICONS = {'Plants':'leaf','Rodents':'paw','Lizards':'reptile','Insects':'insect','Small mammals':'paw','Birds':'bird','Fruit':'fruit','Roots':'seed','Bark':'leaf','Eggs':'egg','Seeds':'seed','Crustaceans':'shell','Algae':'leaf','Fish':'fish','Hares':'paw','Reptiles':'reptile','Seagrass':'leaf','Squid':'squid','Sponges':'shell'};
+function atlasItems(values, habitat) {
+  return values.map(x => '<span class="atlas-trait">' + atlasIcon(habitat ? x[1].toLowerCase() : DIET_ICONS[x[1]]) + '<span>' + esc(x[1]) + '</span></span>').join('');
+}
+function profileTab(tab) {
+  document.querySelectorAll('.atlas-tab').forEach(b => {
+    const chosen = b.dataset.tab === tab;
+    b.classList.toggle('is-current', chosen);
+    b.setAttribute('aria-pressed', String(chosen));
+  });
+  document.querySelectorAll('.atlas-panel').forEach(panel => {panel.hidden = panel.dataset.tab !== tab;});
+}
 function bio(id, nw) {
   $("#app").dataset.screen = "bio";
   const a = byId(id);
-  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || []; stopCam(); $("#nav").hidden = true;
-  $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
-    '<h2 style="text-align:center">' + esc(a.n) + '</h2>' + (a.s ? '<p class="scientific" style="text-align:center"><i>' + esc(a.s) + '</i></p>' : "") + '<div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
-    "<p>" + esc(a.t) + "</p>" +
-(facts.length
-  ? "<h3>Fun Facts</h3><ul>" +
-    facts.map(x => "<li>" + esc(x) + "</li>").join("") +
-    "</ul>"
-  : "") +
-"<p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
+  if (!a) return show("dex");
+  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || [];
+  stopCam(); $("#nav").hidden = true;
+  const photo = S.p[a.id];
+  const hasPhoto = typeof photo === "string" && photo.startsWith("data:image/jpeg;base64,");
+  const number = String(A.indexOf(a) + 1).padStart(2, "0");
+  const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
+  const picture = hasPhoto
+    ? '<img src="' + esc(photo) + '" alt="Your discovery photo">'
+    : '<div class="atlas-no-photo">' + atlasIcon('camera') + '<span>No discovery photo on this device</span></div>';
+  $("#scr").innerHTML = '<article class="atlas-profile">' +
+    '<header class="atlas-top"><button class="atlas-back" onclick="show(\'dex\')">' + atlasIcon('back') + 'Familiars</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
+    '<section class="specimen-card">' +
+      '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
+      '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
+      '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
+    '</section>' +
+    '<section class="atlas-protection"><div class="atlas-section-title">' + atlasIcon("shield") + '<h2>Observe responsibly</h2></div><p>' + esc(a.g) + '</p></section>' +
+    '<div class="atlas-tabs" aria-label="Species information">' +
+    '<button class="atlas-tab is-current" data-tab="profile" aria-pressed="true" onclick="profileTab(\'profile\')">Overview</button>' +
+    (facts.length ? '<button class="atlas-tab" data-tab="facts" aria-pressed="false" onclick="profileTab(\'facts\')">Fun facts <span>' + facts.length + '</span></button>' : '') + '</div>' +
+    '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Where in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
+    (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
+    '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + '</button></article>';
   $("#scr").scrollTop = 0;
 }
 function hint(id) { const a = byId(id); modal('<div class="orb hint-orb"><span class="animal-mark">' + a.e + "</span></div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }

@@ -290,3 +290,58 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 @media(min-width:580px){.explore-shell{padding:20px 24px 0}}
 @media(max-width:350px){.explore-shell{padding:12px 12px 0}.explore-head{flex-wrap:wrap}.camera-indicator{padding:0}.atlas-view{min-height:240px}}
 @media(prefers-reduced-motion:reduce){.specimen-reveal .specimen-image{animation:none}}
+
+/* First impression: field-guide typography, clear choices and a low-friction account flow. */
+#app[data-screen=welcome],#app[data-screen=signup],#app[data-screen=login],#app[data-screen=guest]{max-width:600px}
+.entry-screen{display:flex;flex-direction:column;flex:1;min-height:0;padding:24px 20px 32px;gap:24px;justify-content:center;--entry-serif:Georgia,'Times New Roman',serif}
+.entry-brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;font-size:15px;min-height:44px}
+.entry-logo{width:36px;height:36px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);border-radius:9px;color:var(--acc)}
+.entry-logo svg{width:22px;height:22px}
+.entry-back{display:grid;place-items:center;width:44px;height:44px;background:none;border:0;color:var(--ink);border-radius:8px;cursor:pointer;margin-right:4px}
+.entry-back .atlas-icon{width:22px;height:22px}
+.entry-intro{display:grid;gap:16px}
+.entry-intro h1,.auth-heading h1,.guest-content h1{font-family:var(--entry-serif);font-size:clamp(36px,8vw,52px);font-weight:400;line-height:1.05;letter-spacing:-.8px}
+.entry-intro p,.auth-heading p,.guest-content>p{font-size:16px;line-height:1.55;color:var(--mut)}
+.atlas-cover{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.cover-caption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 4px 12px;font-size:12px;font-weight:600;color:var(--mut)}
+.cover-caption strong{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.cover-habitats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cover-habitat{aspect-ratio:4/5;min-height:100px;border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:8px;gap:12px;color:#484b3c;background:#e4d6bd}
+.cover-habitat.cover-coast{background:#d1ded8;color:#3f6259}
+.cover-habitat.cover-sea{background:#b9cfd0;color:#31535a}
+.cover-habitat .animal-mark{font-size:clamp(36px,9vw,58px);line-height:1;filter:grayscale(1) brightness(0);opacity:.55}
+.cover-habitat>span:last-child{display:flex;gap:4px;align-items:center;font-size:12px;font-weight:700}
+.cover-habitat .atlas-icon{width:15px;height:15px;flex:none}
+.entry-actions{display:grid;gap:10px}
+.entry-actions .btn,.entry-secondary,.atlas-auth .btn{min-height:48px;width:100%;border-radius:10px;font-size:16px;font-weight:700;padding:12px 16px}
+.entry-secondary{font-family:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;transition:background 140ms ease,transform 140ms ease}
+.entry-secondary:active{transform:scale(.98)}
+.entry-switch{font-size:13px;line-height:1.5;text-align:center;color:var(--mut)}
+.entry-switch .lnk{color:var(--acc);font-size:inherit;padding:4px 2px;font-weight:700}
+.auth-entry{gap:20px}
+.auth-heading{display:grid;gap:12px}
+.auth-heading h1{font-size:clamp(32px,7vw,44px)}
+.atlas-auth{max-width:none;display:flex;flex-direction:column;align-items:stretch;gap:8px;background:var(--card);border:1px solid var(--line);padding:20px;border-radius:16px}
+.atlas-auth label{font-size:13px;font-weight:600;margin:4px 0 0}
+.atlas-auth input[type]{font-size:16px;border-width:1px;border-radius:8px;background:var(--bg);min-height:48px;padding:12px}
+.atlas-auth .field input{padding-right:52px}
+.atlas-auth input[type]:focus{border-color:var(--acc)}
+.atlas-auth .password-note{margin:0 0 4px;font-size:12px;line-height:1.5}
+.atlas-auth .err{min-height:0;text-align:left;font-size:13px;padding:4px 0;line-height:1.45;color:#a93232}
+@media(prefers-color-scheme:dark){.atlas-auth .err{color:#ffb2ab}}
+.atlas-auth .err:empty{display:none}
+.atlas-auth .btn{margin-top:8px}
+.atlas-auth .btn:disabled{opacity:.6;cursor:wait}
+.account-privacy{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px;line-height:1.4;margin-top:4px}
+.account-privacy .atlas-icon{width:16px;height:16px;flex:none}
+.auth-switches{gap:12px}
+.guest-content{display:grid;gap:16px}
+.guest-mark{display:grid;place-items:center;width:56px;height:56px;color:var(--acc);background:var(--card);border:1px solid var(--line);border-radius:12px}
+.guest-mark .atlas-icon{width:30px;height:30px}
+.guest-content h1{font-size:clamp(32px,7vw,44px)}
+.guest-note{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:16px;display:flex;gap:10px;align-items:flex-start}
+.guest-note .atlas-icon{width:20px;height:20px;flex:none;color:var(--acc)}
+.guest-note p{font-size:14px;line-height:1.5}
+@media(min-width:600px){.entry-screen{padding:32px 48px 40px;gap:28px}.auth-entry{gap:20px}.cover-habitat{aspect-ratio:5/4}}
+@media(max-height:680px){.entry-screen{justify-content:flex-start;gap:16px;padding-top:16px}}
+@media(hover:hover) and (pointer:fine){.entry-secondary:hover,.entry-back:hover{background:color-mix(in srgb,var(--card) 75%,var(--bg))}}

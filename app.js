@@ -265,23 +265,51 @@ function togglePw(btn) {
   btn.classList.toggle("on", showing);
   btn.setAttribute("aria-label", showing ? "Hide password" : "Show password");
 }
-function authHTML(signup) {
-  return '<form class="c auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
-    '<div class="orb">' + PAW + '</div>' +
-    '<h2>' + (signup ? "Create an Account" : "Sign In") + '</h2>' +
-    '<p class="mut sub">' + (signup ? "Join the Dhafra Familiars community" : "Welcome to Dhafra Familiars") + '</p>' +
-    '<label for="un">Email address</label><input type="email" id="un" placeholder="Enter your email address" autocomplete="email">' +
-    pwField("pw", "Password", signup ? "new-password" : "current-password") +
-    (signup ? pwField("pw2", "Re-enter password", "new-password") +
-      '<p class="mut small">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="mut small">Your discoveries sync across devices. Photos and guest progress stay on this device.</p>' : "") +
-    '<p class="err" id="err" role="alert"></p>' +
-    '<button type="submit" class="btn">' + (signup ? "Create Account" : "Sign In") + '</button>' +
-    (signup
-      ? '<button type="button" class="lnk" onclick="show(\'login\')">I already have an account</button><button type="button" class="lnk" onclick="show(\'guest\')">Continue as guest</button>'
-      : '<p class="switch">Don\'t have an account? <button type="button" class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
-    '</form>';
+/* The atlas welcome and account screens share the same field-guide identity. */
+function atlasBrand(back) {
+  return '<div class="entry-brand">' +
+    (back ? '<button type="button" class="entry-back" onclick="show(\'welcome\')" aria-label="Back to opening screen">' + atlasIcon('back') + '</button>' : '') +
+    '<span class="entry-logo">' + PAW + '</span><span>Dhafra Familiars</span></div>';
 }
-
+function welcomeHTML() {
+  return '<main class="entry-screen welcome-entry">' + atlasBrand(false) +
+    '<div class="entry-intro"><h1>Explore Al Dhafra.<br>Protect its wildlife.</h1>' +
+    '<p>Discover animals, learn their stories and build your own wildlife collection without disturbing the places they call home.</p></div>' +
+    '<div class="atlas-cover"><div class="cover-caption"><span>Wildlife field guide</span><strong>' + A.length + ' species</strong></div>' +
+    '<div class="cover-habitats">' +
+    '<div class="cover-habitat cover-desert">' + speciesCardIcon('arabian_oryx') + '<span>' + atlasIcon('desert') + 'Desert</span></div>' +
+    '<div class="cover-habitat cover-coast">' + speciesCardIcon('greater_flamingo') + '<span>' + atlasIcon('coast') + 'Coast</span></div>' +
+    '<div class="cover-habitat cover-sea">' + speciesCardIcon('dugong') + '<span>' + atlasIcon('sea') + 'Sea</span></div>' +
+    '</div></div>' +
+    '<div class="entry-actions"><button class="btn" onclick="show(\'guest\')">Start exploring</button>' +
+    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button>' +
+    '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p></div></main>';
+}
+function guestHTML() {
+  return '<main class="entry-screen guest-entry">' + atlasBrand(true) +
+    '<div class="guest-content"><div class="guest-mark">' + atlasIcon('book') + '</div><h1>Explore as a guest?</h1>' +
+    '<p>You can discover animals without creating an account. Your guest collection stays on this device.</p>' +
+    '<div class="guest-note">' + atlasIcon('info') + '<p>Create an account to sync your discoveries across devices. Guest progress does not transfer automatically.</p></div></div>' +
+    '<div class="entry-actions"><button class="btn" onclick="show(\'explore\')">Continue as guest</button>' +
+    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></main>';
+}
+function authHTML(signup) {
+  return '<main class="entry-screen auth-entry">' + atlasBrand(true) +
+    '<header class="auth-heading"><h1>' + (signup ? "Create your account" : "Sign in to your atlas") + '</h1>' +
+    '<p>' + (signup ? "Keep your discoveries with you across devices." : "Continue discovering Al Dhafra’s wildlife.") + '</p></header>' +
+    '<form class="auth atlas-auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
+    '<label for="un">Email address</label><input type="email" id="un" placeholder="you@example.com" autocomplete="email" required>' +
+    pwField("pw","Password", signup?"new-password":"current-password") +
+    (signup ? '<p class="mut small password-note">At least 10 characters, with uppercase, lowercase, a number and a symbol.</p>' +
+    pwField("pw2","Confirm password","new-password") : '') +
+    '<p class="err" id="err" role="alert"></p>' +
+    '<button type="submit" class="btn">' + (signup ? "Create account" : "Sign in") + '</button>' +
+    (signup ? '<p class="account-privacy">' + atlasIcon('shield') + '<span>Photos and guest progress stay on this device.</span></p>' : '') +
+    '</form><div class="entry-actions auth-switches">' +
+    (signup ? '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p>' :
+      '<p class="entry-switch">New to Dhafra Familiars? <button class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
+    '<button class="entry-secondary" onclick="show(\'guest\')">Continue as guest</button></div></main>';
+}
 
 /* ---------- Camera interface ---------- */
 function photoTips() {
@@ -313,10 +341,10 @@ function show(n) {
   $("#app").dataset.screen = n;
   stopCam(); flash = false; rs = false;
   const m = {
-    welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
+    welcome: welcomeHTML(),
     signup: authHTML(true),
     login: authHTML(false),
-    guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
+    guest: guestHTML(),
     explore: exploreHTML(),
     dex: dexHTML()
   };

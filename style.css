@@ -248,3 +248,45 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 .atlas-cell.undiscovered .animal-mark,.atlas-clue-art .animal-mark{filter:grayscale(1) brightness(0);opacity:.42}
 @media(prefers-color-scheme:dark){.atlas-cell.undiscovered .animal-mark,.atlas-clue-art .animal-mark{filter:grayscale(1) brightness(0) invert(1);opacity:.4}}
 @media(min-width:780px){.atlas-card-glyph .animal-mark{font-size:58px}}
+/* The camera is a field observation instrument, not a decorative splash screen. */
+#app[data-screen=explore]{max-width:580px}
+.explore-shell{display:flex;flex-direction:column;flex:1;min-height:0;padding:16px 16px 0;gap:12px}
+.explore-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.explore-head h1{font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:400;line-height:1.1;letter-spacing:-.5px}
+.explore-head p{font-size:13px;color:var(--mut);margin-top:4px;line-height:1.4}
+.camera-indicator{display:flex;align-items:center;gap:6px;font-size:11px;line-height:1.3;color:var(--mut);padding:8px 0;white-space:nowrap}
+.camera-indicator::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:var(--mut)}
+.camera-indicator[data-state=live]::before{background:var(--acc)}
+.atlas-view{margin:0;border-radius:14px;background:#17201e;min-height:260px;flex:1;border:1px solid var(--line);position:relative}
+.atlas-view::after{display:none}
+.atlas-view .msg{font-size:15px;line-height:1.55;font-weight:500;position:relative;z-index:1;margin:0 16px;padding:28px 16px;color:#e3eae2;max-width:260px;text-wrap:balance}
+.atlas-rule{display:flex;align-items:center;gap:8px;top:12px;max-width:calc(100% - 24px);color:#f6f4eb;white-space:normal;padding:8px 12px;background:#0c1411df;border-radius:8px;cursor:pointer;text-align:left;font:inherit;font-size:12px;line-height:1.25}
+.atlas-rule .atlas-icon{width:16px;height:16px;flex:none}
+.finder{position:absolute;inset:23% 15%;pointer-events:none;display:none}
+.atlas-view[data-state=live] .finder{display:block}
+.finder span{position:absolute;width:24px;height:24px;border-block-start:2px solid #fffC;border-inline-start:2px solid #fffC}
+.finder span:nth-child(1){left:0;top:0;border-top-left-radius:7px}
+.finder span:nth-child(2){right:0;top:0;transform:rotate(90deg);border-top-left-radius:7px}
+.finder span:nth-child(3){left:0;bottom:0;transform:rotate(-90deg);border-top-left-radius:7px}
+.finder span:nth-child(4){right:0;bottom:0;transform:rotate(180deg);border-top-left-radius:7px}
+.atlas-controls{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;justify-items:center;gap:8px;padding:4px 0 12px}
+.camera-action,.capture-control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--mut);font:inherit;font-size:12px;font-weight:600}
+.camera-action{border:0;background:transparent;border-radius:10px;min-height:68px;min-width:70px;padding:8px;cursor:pointer}
+.camera-action .atlas-icon{width:22px;height:22px;color:var(--ink)}
+.capture-control .shut{width:66px;height:66px;box-shadow:inset 0 0 0 5px var(--bg),inset 0 0 0 40px var(--acc);background:var(--bg);border:2px solid var(--acc);transition:transform 140ms cubic-bezier(.22,1,.36,1)}
+.capture-control .shut:disabled{opacity:.4;cursor:not-allowed}
+.capture-control .shut:active:not(:disabled){transform:scale(.94)}
+.atlas-view #busy{background:#101817e8;z-index:2}
+.scan-feedback{display:grid;justify-items:center;gap:12px;padding:24px;text-align:center}
+.scan-feedback .atlas-icon{width:42px;height:42px;color:#dfe9df;stroke-width:1.35}
+.scan-feedback strong{font-size:20px;font-weight:600}
+.scan-feedback span{font-size:13px;font-weight:400;color:#b5c2b9;line-height:1.5;max-width:220px}
+.atlas-view .warn.on{background:rgba(82,21,19,.94);padding:24px;z-index:4}
+.atlas-view .warn b{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:27px}
+.atlas-view .warn span{font-weight:500;font-size:15px}
+.specimen-reveal .specimen-image{animation:specimen-develop 300ms cubic-bezier(.22,1,.36,1) both}
+@keyframes specimen-develop{from{opacity:.55;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
+@media(hover:hover) and (pointer:fine){.camera-action:hover{background:var(--card);color:var(--ink)}}
+@media(min-width:580px){.explore-shell{padding:20px 24px 0}}
+@media(max-width:350px){.explore-shell{padding:12px 12px 0}.explore-head{flex-wrap:wrap}.camera-indicator{padding:0}.atlas-view{min-height:240px}}
+@media(prefers-reduced-motion:reduce){.specimen-reveal .specimen-image{animation:none}}

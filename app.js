@@ -283,6 +283,31 @@ function authHTML(signup) {
 }
 
 
+/* ---------- Camera interface ---------- */
+function photoTips() {
+  modal('<div class="atlas-clue-art">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
+    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>', 'Got it');
+}
+function exploreHTML() {
+  return '<div class="explore-shell"><header class="explore-head"><div><h1>Explore</h1><p>Observe wildlife without disturbing it</p></div><span class="camera-indicator" id="cam-status" role="status">Starting camera</span></header>' +
+    '<div class="view atlas-view" data-state="starting"><video id="vid" autoplay playsinline muted></video>' +
+    '<div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
+    '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>Flash off · Keep your distance</span></button>' +
+    '<div class="msg" id="cm">Waiting for camera access…</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
+    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div></div>' +
+    '<div class="ctl atlas-controls">' +
+    (CFG.upload ? '<button class="camera-action" onclick="$(\'#fu\').click()" aria-label="Upload photo">' + atlasIcon('upload') + '<span>Upload</span></button>' : '<span></span>') +
+    '<div class="capture-control"><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><span>Capture</span></div>' +
+    '<button class="camera-action" onclick="photoTips()" aria-label="Photo tips">' + atlasIcon('info') + '<span>Tips</span></button></div>' +
+    '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)"><input id="fu" type="file" accept="image/*" hidden onchange="pickFile(this)"></div>';
+}
+function cameraState(state, label, message) {
+  const target=$(".atlas-view"), status=$("#cam-status"), cm=$("#cm");
+  if(target) target.dataset.state=state;
+  if(status) { status.textContent=label; status.dataset.state=state; }
+  if(cm) { cm.textContent=message || ""; cm.style.display=message?"block":"none"; }
+}
+
 /* ---------- Screens ---------- */
 function show(n) {
   $("#app").dataset.screen = n;
@@ -292,9 +317,7 @@ function show(n) {
     signup: authHTML(true),
     login: authHTML(false),
     guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
-    explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
-      '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +
-      '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)"><input id="fu" type="file" accept="image/*" hidden onchange="pickFile(this)">',
+    explore: exploreHTML(),
     dex: dexHTML()
   };
   $("#scr").innerHTML = m[n]; $("#scr").scrollTop = 0;
@@ -306,6 +329,10 @@ function show(n) {
 
 /* Atlas profile: one icon language for observation, habitat and diet. */
 const ATLAS_ICONS = {
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".6"/>',
+  flashoff: '<path d="m13 2-8 11h6l-1 9 8-11h-6l1-9ZM3 3l18 18"/>',
+  scan: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M9 12h6m-3-3v6"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   back: '<path d="m12 19-7-7 7-7M5 12h14"/>',
   desert: '<circle cx="17" cy="6" r="2"/><path d="M2 18c4-5 7-7 10-7s6 4 10 7M2 21h20"/>',
@@ -355,7 +382,7 @@ function bio(id, nw) {
     : '<div class="atlas-no-photo">' + atlasIcon('camera') + '<span>No discovery photo on this device</span></div>';
   $("#scr").innerHTML = '<article class="atlas-profile">' +
     '<header class="atlas-top"><button class="atlas-back" onclick="show(\'dex\')">' + atlasIcon('back') + 'Familiars</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
-    '<section class="specimen-card">' +
+    '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
       '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
       '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
       '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
@@ -431,14 +458,25 @@ async function recognise(src) {
 
 /* ---------- Camera ---------- */
 function startCam() {
-  const cm = $("#cm");
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cm.textContent = "Camera not available. Tap the shutter to take or choose a photo."; return; }
+  const video = $("#vid");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cameraState("unavailable","Camera unavailable","Use Upload to select an animal photo.");
+    return;
+  }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }).then(s => {
-    if (!$("#vid")) { s.getTracks().forEach(t => t.stop()); return; }
-    stream = s; $("#vid").srcObject = s; cm.textContent = "Loading animal models…";
-    return loadModels().then(() => { if (!$("#vid")) return; cm.style.display = "none"; tick(); })
-      .catch(() => { cm.textContent = "Couldn’t load the animal models. Check your connection and reload."; });
-  }).catch(() => { cm.textContent = "Camera access is blocked. Tap the shutter to take or choose a photo instead."; });
+    if ($("#vid") !== video) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; video.srcObject = s;
+    cameraState("loading","Loading model","Preparing animal recognition…");
+    return loadModels().then(() => {
+      if ($("#vid") !== video) return;
+      cameraState("live","Camera ready","");
+      tick();
+    }).catch(() => {
+      if ($("#vid") === video) cameraState("unavailable","Model unavailable","Couldn't load the animal models. Check your connection and try again.");
+    });
+  }).catch(() => {
+    if ($("#vid") === video) cameraState("unavailable","Camera unavailable","Camera access is blocked. You can still upload a photo.");
+  });
 }
 function stopCam() {
   clearTimeout(timer); timer = null;
@@ -447,8 +485,9 @@ function stopCam() {
 }
 function torch(on) { if (!stream) return; const t = stream.getVideoTracks()[0]; try { t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); } catch (e) {} }
 function toggleFlash() {
-  flash = !flash; $("#fb").className = "rb" + (flash ? " on" : ""); torch(flash);
-  if (flash) modal("<p>" + TIP + "</p>", "Got it");
+  flash = false;
+  torch(false);
+  photoTips();
 }
 
 /* ---------- Distance sensing and the too-close warning ---------- */
@@ -503,10 +542,10 @@ function setWarn(on, safe, est) {
   if (on) {
     if (!tooClose && navigator.vibrate) navigator.vibrate(200);
     tooClose = true; farCount = 0;
-    w.innerHTML = "<div><b>You’re too close</b><span>About " + (est < 1 ? "under 1" : Math.round(est)) + " m away. Move back to at least " + safe + " m to protect the animal.</span></div>";
+    w.innerHTML = "<div><b>You’re too close</b><span>Estimated distance: " + (est < 1 ? "under 1" : Math.round(est)) + " m away. Move back to at least " + safe + " m to protect the animal.</span></div>";
     w.classList.add("on");
   } else { tooClose = false; farCount = 0; w.classList.remove("on"); w.innerHTML = ""; }
-  const s = $("#sh"); if (s) s.classList.toggle("off", on);
+  const s = $("#sh"); if (s) { s.classList.toggle("off", on); s.disabled = on; }
 }
 
 /* ---------- Taking a photo ---------- */
@@ -551,7 +590,7 @@ async function shoot(c, upload) {
       }
       busy = false; bio(r.id, nw); return;
     }
-    modal("<h2>Not a Familiar yet</h2><p>I couldn’t match this to an animal in the game. Try a closer, clearer photo.</p>", "Try again");
+    modal("<h2>No match found</h2><p>Try another clear photo taken from a safe distance. Never move closer just to get a match.</p>", "Try again");
   } catch (e) {
     modal("<p>Something went wrong while identifying. Check your connection and try again.</p>", "Got it");
   }

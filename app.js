@@ -125,41 +125,88 @@ const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
 const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : '<span class="animal-mark">' + a.e + '</span>') + "</div>";
 
-/* Familiars list, grouped by rarity. Change TIER_ORDER to reorder the sections. */
+/* Field catalogue. Filters affect visibility only, never saved discoveries. */
 const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
+const dexFilter = { habitat: "all", status: "all" };
+const SPECIES_CARD_ICONS = {
+  arabian_oryx:"paw",arabian_sand_gazelle:"paw",sand_cat:"paw",ruppells_fox:"paw",
+  arabian_red_fox:"paw",indian_crested_porcupine:"paw",
+  egyptian_spiny_tailed_lizard:"reptile",desert_monitor:"reptile",
+  asian_houbara_bustard:"bird",sooty_falcon:"bird",greater_flamingo:"bird",osprey:"bird",
+  socotra_cormorant:"bird",desert_eagle_owl:"bird",peregrine_falcon:"bird",
+  dugong:"sea",indian_ocean_humpback_dolphin:"sea",indo_pacific_bottlenose_dolphin:"sea",
+  hawksbill_turtle:"shell",green_turtle:"shell"
+};
+function speciesCardIcon(id) { const a = byId(id); return a ? '<span class="animal-mark">' + a.e + '</span>' : atlasIcon("paw"); }
+function filterSelect(id,label,values,selected) {
+  return '<label class="dex-filter"><span>' + esc(label) + '</span><select id="' + id + '" onchange="setDexFilters()">' +
+    values.map(([value,text]) => '<option value="' + value + '"' + (selected===value?' selected':'') + '>' + esc(text) + '</option>').join('') + '</select></label>';
+}
+function setDexFilters() {
+  const habitat = $("#filter-habitat"), status = $("#filter-status");
+  if (habitat && status) { dexFilter.habitat = habitat.value; dexFilter.status = status.value; }
+  applyDexFilters();
+}
+function applyDexFilters() {
+  let shown=0;
+  document.querySelectorAll(".rarity-group").forEach(group => {
+    let count=0;
+    group.querySelectorAll(".atlas-cell").forEach(card => {
+      const matchHabitat = dexFilter.habitat==="all" || card.dataset.habitats.split(",").includes(dexFilter.habitat);
+      const matchStatus = dexFilter.status==="all" || card.dataset.status===dexFilter.status;
+      card.hidden=!(matchHabitat && matchStatus);
+      if (!card.hidden) { count++; shown++; }
+    });
+    group.hidden=count===0;
+  });
+  const empty=$("#dex-empty"), result=$("#dex-results");
+  if(empty) empty.hidden=shown>0;
+  if(result) result.textContent=(dexFilter.habitat==="all" && dexFilter.status==="all") ? A.length+" species" : shown+" matching species";
+}
 function dexHTML() {
   const cell = a => {
-    const f = S.f.includes(a.id);
-    return '<button class="cell' + (f ? "" : " lock") + '" onclick="' +
-      (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' +
-      orb(a) + '<span class="animal-name">' + (f ? esc(a.n) : "???") + '</span></button>';
+    const found = S.f.includes(a.id);
+    const n = String(A.indexOf(a)+1).padStart(2,"0");
+    const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
+    const habitats = a.h.map(x => x[1].toLowerCase()).join(",");
+    const photo = S.p[a.id];
+    const hasPhoto = found && typeof photo==="string" && photo.startsWith("data:image/jpeg;base64,");
+    const art = hasPhoto ? '<img src="' + esc(photo) + '" alt="">' : '<div class="atlas-card-glyph">' + speciesCardIcon(a.id) + '</div>';
+    return '<button class="atlas-cell'+(found?' discovered':' undiscovered')+'" data-habitats="'+esc(habitats)+'" data-status="'+(found?'discovered':'unseen')+'" aria-label="'+(found?esc(a.n):'Undiscovered species '+n+', view clue')+'" onclick="' +
+      (found ? "bio('"+a.id+"',false)" : "hint('"+a.id+"')") + '">' +
+      '<div class="atlas-cell-meta"><span>'+n+'</span>'+atlasIcon(found?'book':'lock')+'</div>' +
+      '<div class="atlas-card-art habitat-'+habitat+'">'+art+'</div>' +
+      '<div class="atlas-cell-name">'+(found?esc(a.n):'Undiscovered')+'</div></button>';
   };
-  const secs = TIER_ORDER.map(t => {
-    const l = A.filter(a => a.r === t); if (!l.length) return "";
-    const n = l.filter(a => S.f.includes(a.id)).length;
-    return '<section class="rarity-group t-' + t + '"><h3 class="sec">' + t +
-      '<span>' + n + '/' + l.length + '</span></h3><div class="grid">' +
-      l.map(cell).join("") + '</div></section>';
+  const secs = TIER_ORDER.map(t=>{
+    const l=A.filter(a=>a.r===t); if(!l.length) return "";
+    const n=l.filter(a=>S.f.includes(a.id)).length;
+    return '<section class="rarity-group t-'+t+'"><header class="atlas-tier-head"><h3>'+esc(t)+'</h3><span>'+n+' / '+l.length+' found</span></header><div class="atlas-grid">'+l.map(cell).join("")+'</div></section>';
   }).join("");
-  const count = S.f.length;
-  return '<div class="c collection"><header class="collection-head"><h2>Familiars</h2>' +
-    '<div class="progress-card"><div class="progress-label"><span>Discovered</span><strong>' +
-    count + ' <span>/ ' + A.length + '</span></strong></div><progress value="' + count +
-    '" max="' + Math.max(1, A.length) + '" aria-label="Animals discovered"></progress></div>' +
-    '<p class="mut">Tap an undiscovered animal for a hint.</p></header>' + secs +
+  const count=S.f.length;
+  return '<div class="c collection atlas-collection"><header class="atlas-catalogue-head"><div><h1>Familiars</h1><p>Discover the wildlife of Al Dhafra</p></div><div class="atlas-collection-count"><strong>'+count+'</strong><span>/ '+A.length+'</span></div>' +
+    '<progress value="'+count+'" max="'+Math.max(1,A.length)+'" aria-label="Animals discovered"></progress></header>' +
+    '<div class="atlas-filters">'+filterSelect("filter-habitat","Habitat",[["all","All habitats"],["desert","Desert"],["coast","Coast"],["sea","Sea"]],dexFilter.habitat)+
+    filterSelect("filter-status","Collection",[["all","All species"],["discovered","Discovered"],["unseen","Undiscovered"]],dexFilter.status)+'</div>' +
+    '<div class="atlas-result-line"><span id="dex-results" aria-live="polite">'+A.length+' species</span><span>Tap to view a clue or profile</span></div>'+
+    secs+'<div id="dex-empty" class="atlas-dex-empty" hidden><strong>No matching species</strong><p>Try a different habitat or collection filter.</p></div>' +
     '<footer class="collection-footer">' +
-    (account ? '<p class="mut cloudnote">Signed in as <strong>' + esc(account.email || "player") +
-    '</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
+    (account ? '<p class="mut cloudnote">Signed in as <strong>'+esc(account.email || "player")+'</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
     '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') +
     '<button class="lnk reset-link" id="rs" onclick="reset()">Reset progress</button></footer></div>';
 }
 
 /* ---------- Accounts (Supabase Auth) ---------- */
-function authErr(m) { const e = $("#err"); if (e) e.textContent = m; }
+function authErr(m, kind="error") {
+  const e = $("#err"); if (!e) return;
+  e.dataset.kind = kind;
+  e.setAttribute("role", kind === "error" ? "alert" : "status");
+  e.textContent = m;
+}
 let authBusy = false;
 function authWait(on) {
   authBusy = on;
-  document.querySelectorAll("#scr button").forEach(btn => btn.disabled = on);
+  document.querySelectorAll("#scr button, #scr input").forEach(control => control.disabled = on);
 }
 async function enterAccount(user) {
   await loadAccount(user);
@@ -173,13 +220,13 @@ async function signUp() {
   if (p.length < 10 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9]/.test(p))
     return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
   if (p !== p2) return authErr("Passwords don't match.");
-  authErr("Creating your account..."); authWait(true);
+  authErr("Creating your account…", "status"); authWait(true);
   try {
     const { data, error } = await cloud.auth.signUp({ email, password: p });
     if (error) throw error;
     if (!data.session) {
       show("login");
-      authErr("Check your email to confirm your account, then log in.");
+      authErr("Check your email to confirm your account, then sign in.", "notice");
     } else await enterAccount(data.session.user);
   } catch (e) { authErr(e.message || "Couldn't create your account."); }
   finally { authWait(false); }
@@ -189,7 +236,7 @@ async function logIn() {
   if (!cloud) return authErr("Cloud login is not configured.");
   const email = $("#un").value.trim(), password = $("#pw").value;
   if (!email || !password) return authErr("Enter your email and password.");
-  authErr("Logging in..."); authWait(true);
+  authErr("Signing in…", "status"); authWait(true);
   try {
     const { data, error } = await cloud.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -215,7 +262,7 @@ const EYE = svg("eye", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12
 const EYE_OFF = svg("eyeoff", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>');
 
 function pwField(id, label, auto) {
-  return '<label for="' + id + '">' + label + '</label><div class="field"><input type="password" id="' + id + '" placeholder="' + label + '" autocomplete="' + auto + '"><button type="button" class="peek" onclick="togglePw(this)" aria-label="Show password">' + EYE + EYE_OFF + '</button></div>';
+  return '<label for="' + id + '">' + label + '</label><div class="field"><input type="password" id="' + id + '" placeholder="' + label + '" autocomplete="' + auto + '" required' + (id === "pw" && auto === "new-password" ? ' aria-describedby="password-requirements"' : "") + '> <button type="button" class="peek" onclick="togglePw(this)" aria-label="Show password">' + EYE + EYE_OFF + '</button></div>';
 }
 function togglePw(btn) {
   const i = btn.previousElementSibling, showing = i.type === "password";
@@ -223,64 +270,210 @@ function togglePw(btn) {
   btn.classList.toggle("on", showing);
   btn.setAttribute("aria-label", showing ? "Hide password" : "Show password");
 }
+/* The atlas welcome and account screens share the same field-guide identity. */
+function atlasBrand(back) {
+  return '<div class="entry-brand">' +
+    (back ? '<button type="button" class="entry-back" onclick="show(\'welcome\')" aria-label="Back to opening screen">' + atlasIcon('back') + '</button>' : '') +
+    '<span class="entry-logo">' + PAW + '</span><span>Dhafra Familiars</span></div>';
+}
+function welcomeHTML() {
+  return '<section class="entry-screen welcome-entry">' + atlasBrand(false) +
+    '<div class="entry-intro"><h1>Explore Al Dhafra.<br>Protect its wildlife.</h1>' +
+    '<p>Discover animals, learn their stories and build your own wildlife collection without disturbing the places they call home.</p></div>' +
+    '<div class="atlas-cover"><div class="cover-caption"><span>Wildlife field guide</span><strong>' + A.length + ' species</strong></div>' +
+    '<div class="cover-habitats">' +
+    '<div class="cover-habitat cover-desert">' + speciesCardIcon('arabian_oryx') + '<span>' + atlasIcon('desert') + 'Desert</span></div>' +
+    '<div class="cover-habitat cover-coast">' + speciesCardIcon('greater_flamingo') + '<span>' + atlasIcon('coast') + 'Coast</span></div>' +
+    '<div class="cover-habitat cover-sea">' + speciesCardIcon('dugong') + '<span>' + atlasIcon('sea') + 'Sea</span></div>' +
+    '</div></div>' +
+    '<div class="entry-actions"><button class="btn" onclick="show(\'guest\')">Start exploring</button>' +
+    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button>' +
+    '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p></div></section>';
+}
+function guestHTML() {
+  return '<section class="entry-screen guest-entry">' + atlasBrand(true) +
+    '<div class="guest-content"><div class="guest-mark">' + atlasIcon('book') + '</div><h1>Explore as a guest?</h1>' +
+    '<p>You can discover animals without creating an account. Your guest collection stays on this device.</p>' +
+    '<div class="guest-note">' + atlasIcon('info') + '<p>Create an account to sync your discoveries across devices. Guest progress does not transfer automatically.</p></div></div>' +
+    '<div class="entry-actions"><button class="btn" onclick="show(\'explore\')">Continue as guest</button>' +
+    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></section>';
+}
 function authHTML(signup) {
-  return '<form class="c auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
-    '<div class="orb">' + PAW + '</div>' +
-    '<h2>' + (signup ? "Create an Account" : "Sign In") + '</h2>' +
-    '<p class="mut sub">' + (signup ? "Join the Dhafra Familiars community" : "Welcome to Dhafra Familiars") + '</p>' +
-    '<label for="un">Email address</label><input type="email" id="un" placeholder="Enter your email address" autocomplete="email">' +
-    pwField("pw", "Password", signup ? "new-password" : "current-password") +
-    (signup ? pwField("pw2", "Re-enter password", "new-password") +
-      '<p class="mut small">At least 10 characters, with an uppercase letter, a lowercase letter, a number and a symbol.</p><p class="mut small">Your discoveries sync across devices. Photos and guest progress stay on this device.</p>' : "") +
+  return '<section class="entry-screen auth-entry">' + atlasBrand(true) +
+    '<header class="auth-heading"><h1>' + (signup ? "Create your account" : "Sign in to your atlas") + '</h1>' +
+    '<p>' + (signup ? "Keep your discoveries with you across devices." : "Continue discovering Al Dhafra’s wildlife.") + '</p></header>' +
+    '<form class="auth atlas-auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
+    '<label for="un">Email address</label><input type="email" id="un" placeholder="you@example.com" autocomplete="email" required>' +
+    pwField("pw","Password", signup?"new-password":"current-password") +
+    (signup ? '<p class="mut small password-note" id="password-requirements">At least 10 characters, with uppercase, lowercase, a number and a symbol.</p>' +
+    pwField("pw2","Confirm password","new-password") : '') +
     '<p class="err" id="err" role="alert"></p>' +
-    '<button type="submit" class="btn">' + (signup ? "Create Account" : "Sign In") + '</button>' +
-    (signup
-      ? '<button type="button" class="lnk" onclick="show(\'login\')">I already have an account</button><button type="button" class="lnk" onclick="show(\'guest\')">Continue as guest</button>'
-      : '<p class="switch">Don\'t have an account? <button type="button" class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
-    '</form>';
+    '<button type="submit" class="btn">' + (signup ? "Create account" : "Sign in") + '</button>' +
+    (signup ? '<p class="account-privacy">' + atlasIcon('shield') + '<span>Photos and guest progress stay on this device.</span></p>' : '') +
+    '</form><div class="entry-actions auth-switches">' +
+    (signup ? '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p>' :
+      '<p class="entry-switch">New to Dhafra Familiars? <button class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
+    '<button class="entry-secondary" onclick="show(\'guest\')">Continue as guest</button></div></section>';
 }
 
+/* ---------- Camera interface ---------- */
+function photoTips() {
+  modal('<div class="atlas-clue-art">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
+    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>', 'Got it');
+}
+function exploreHTML() {
+  return '<div class="explore-shell"><header class="explore-head"><div><h1>Explore</h1><p>Observe wildlife without disturbing it</p></div><span class="camera-indicator" id="cam-status" role="status">Starting camera</span></header>' +
+    '<div class="view atlas-view" data-state="starting"><video id="vid" autoplay playsinline muted></video>' +
+    '<div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
+    '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>Flash off · Keep your distance</span></button>' +
+    '<div class="msg" id="cm">Waiting for camera access…</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
+    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div></div>' +
+    '<div class="ctl atlas-controls">' +
+    (CFG.upload ? '<button class="camera-action" onclick="$(\'#fu\').click()" aria-label="Upload photo">' + atlasIcon('upload') + '<span>Upload</span></button>' : '<span></span>') +
+    '<div class="capture-control"><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><span>Capture</span></div>' +
+    '<button class="camera-action" onclick="photoTips()" aria-label="Photo tips">' + atlasIcon('info') + '<span>Tips</span></button></div>' +
+    '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)"><input id="fu" type="file" accept="image/*" hidden onchange="pickFile(this)"></div>';
+}
+function cameraState(state, label, message) {
+  const target=$(".atlas-view"), status=$("#cam-status"), cm=$("#cm");
+  if(target) target.dataset.state=state;
+  if(status) { status.textContent=label; status.dataset.state=state; }
+  if(cm) { cm.textContent=message || ""; cm.style.display=message?"block":"none"; }
+}
 
 /* ---------- Screens ---------- */
+let activeModalClose = null;
+function focusScreenHeading() {
+  const heading = $("#scr h1, #scr h2");
+  if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
+}
 function show(n) {
+  if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = n;
   stopCam(); flash = false; rs = false;
-  const m = {
-    welcome: '<div class="c ctr"><div class="orb big">🦌</div><h1>Dhafra Familiars</h1><p class="mut">Find the wildlife of Al Dhafra and learn how to treat it right.</p><button class="btn" onclick="show(\'signup\')">Start</button></div>',
-    signup: authHTML(true),
-    login: authHTML(false),
-    guest: '<div class="c ctr"><p>Are you sure you want to play as a guest?<br>You can still sign up later.</p><button class="btn" onclick="show(\'explore\')">Continue</button><button class="lnk" onclick="show(\'signup\')">Sign up</button></div>',
-    explore: '<div class="view"><video id="vid" autoplay playsinline muted></video><div class="msg" id="cm">Starting camera…</div><div class="rule">No flash · Keep your distance</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div><div id="busy">Identifying…</div>' + (CFG.upload ? '<button class="up" onclick="$(\'#fu\').click()">📁 Upload photo</button>' : "") + '</div>' +
-      '<div class="ctl"><button id="fb" class="rb" onclick="toggleFlash()" aria-label="Flash">⚡</button><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><button class="rb" onclick="modal(\'<p>\'+TIP+\'</p>\',\'Got it\')" aria-label="Photo tips">i</button></div>' +
-      '<input id="fi" type="file" accept="image/*" capture="environment" hidden onchange="pickFile(this)"><input id="fu" type="file" accept="image/*" hidden onchange="pickFile(this)">',
-    dex: dexHTML()
+  const views = {
+    welcome: welcomeHTML,
+    signup: () => authHTML(true),
+    login: () => authHTML(false),
+    guest: guestHTML,
+    explore: exploreHTML,
+    dex: dexHTML
   };
-  $("#scr").innerHTML = m[n]; $("#scr").scrollTop = 0;
+  if (!views[n]) return show("welcome");
+  $("#scr").innerHTML = views[n](); $("#scr").scrollTop = 0;
   $("#nav").hidden = !(n === "explore" || n === "dex");
-  $("#n1").className = n === "explore" ? "on" : ""; $("#n2").className = n === "dex" ? "on" : "";
+  [["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"]].forEach(([selector,screen,icon,label]) => {
+    const btn=$(selector);
+    btn.className = n===screen ? "on" : "";
+    btn.innerHTML=atlasIcon(icon)+'<span>'+label+'</span>';
+    if(n===screen) btn.setAttribute("aria-current","page");
+    else btn.removeAttribute("aria-current");
+  });
   if (n === "explore") startCam();
+  if (n === "dex") applyDexFilters();
+  focusScreenHeading();
 }
 
+/* Atlas profile: one icon language for observation, habitat and diet. */
+const ATLAS_ICONS = {
+  upload: '<path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.5" r=".6"/>',
+  flashoff: '<path d="m13 2-8 11h6l-1 9 8-11h-6l1-9ZM3 3l18 18"/>',
+  scan: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M9 12h6m-3-3v6"/>',
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  back: '<path d="m12 19-7-7 7-7M5 12h14"/>',
+  desert: '<circle cx="17" cy="6" r="2"/><path d="M2 18c4-5 7-7 10-7s6 4 10 7M2 21h20"/>',
+  coast: '<path d="M3 11c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M5 5h14"/>',
+  sea: '<path d="M2 7c3 4 7 4 10 0s7-4 10 0M2 13c3 4 7 4 10 0s7-4 10 0M2 19c3 4 7 4 10 0s7-4 10 0"/>',
+  leaf: '<path d="M20 4c-9 0-15 3-15 10a5 5 0 0 0 5 5c7 0 10-6 10-15ZM4 21l10-10"/>',
+  seed: '<path d="M12 20V10M12 13C5 13 4 8 4 5c5 0 8 3 8 8ZM12 10c0-4 3-7 8-7 0 5-3 7-8 7"/>',
+  fruit: '<path d="M12 7c-4-5-10 0-8 7 1 4 4 7 8 5 4 2 7-1 8-5 2-7-4-12-8-7ZM12 7c0-3 2-5 5-5"/>',
+  fish: '<path d="M2 12c5-7 12-7 17 0-5 7-12 7-17 0Zm17 0 3-4v8l-3-4Z"/><circle cx="6.5" cy="11" r=".7"/>',
+  bird: '<path d="M3 13c4 0 6-4 9-6 3-2 6 0 6 3l4 2-4 2c-1 4-4 6-8 6H5l3-4-5-3Z"/><circle cx="16" cy="10" r=".5"/>',
+  insect: '<path d="M8 8h8M12 8v12M8 9a6 6 0 0 0 0 11h8a6 6 0 0 0 0-11M6 11H3m3 5H3m15-5h3m-3 5h3M9 7 7 3m8 4 2-4"/>',
+  paw: '<ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5" cy="10" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="19" cy="10" r="2"/>',
+  reptile: '<path d="M4 18c3-5 5-8 9-8 3 0 4 2 4 4 0 3 4 4 5 0M10 12 6 8m7 7-4 4m4-9 2-4"/>',
+  egg: '<path d="M20 14a8 8 0 0 1-16 0c0-5 4-11 8-11s8 6 8 11Z"/>',
+  squid: '<path d="M12 2 5 12h14L12 2ZM8 12v5l-3 3m7-8v9m4-9v5l3 3"/>',
+  shell: '<path d="M3 17c-1-7 4-12 9-12s10 5 9 12l-9 3-9-3Zm9-12v15M7 7l5 13m5-13-5 13"/>',
+  shield: '<path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+  camera: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/>',
+  book: '<path d="M12 5v16M3 5c3-2 6-2 9 0 3-2 6-2 9 0v15c-3-2-6-2-9 0-3-2-6-2-9 0Z"/>'
+};
+const atlasIcon = name => '<svg class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
+const DIET_ICONS = {'Plants':'leaf','Rodents':'paw','Lizards':'reptile','Insects':'insect','Small mammals':'paw','Birds':'bird','Fruit':'fruit','Roots':'seed','Bark':'leaf','Eggs':'egg','Seeds':'seed','Crustaceans':'shell','Algae':'leaf','Fish':'fish','Hares':'paw','Reptiles':'reptile','Seagrass':'leaf','Squid':'squid','Sponges':'shell'};
+function atlasItems(values, habitat) {
+  return values.map(x => '<span class="atlas-trait">' + atlasIcon(habitat ? x[1].toLowerCase() : DIET_ICONS[x[1]]) + '<span>' + esc(x[1]) + '</span></span>').join('');
+}
+function profileTab(tab) {
+  document.querySelectorAll('.atlas-tab').forEach(b => {
+    const chosen = b.dataset.tab === tab;
+    b.classList.toggle('is-current', chosen);
+    b.setAttribute('aria-pressed', String(chosen));
+  });
+  document.querySelectorAll('.atlas-panel').forEach(panel => {panel.hidden = panel.dataset.tab !== tab;});
+}
 function bio(id, nw) {
+  if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = "bio";
   const a = byId(id);
-  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || []; stopCam(); $("#nav").hidden = true;
-  $("#scr").innerHTML = '<div class="c">' + (nw ? '<div class="ribbon">New discovery</div>' : "") + orb(a, "big") +
-    '<h2 style="text-align:center">' + esc(a.n) + '</h2>' + (a.s ? '<p class="scientific" style="text-align:center"><i>' + esc(a.s) + '</i></p>' : "") + '<div style="text-align:center"><span class="tier t-' + a.r + '">' + a.r + '</span></div><div class="row"><div><h3>Habitat</h3><div class="ic">' + ic(a.h) + '</div></div><div><h3>Diet</h3><div class="ic">' + ic(a.d) + "</div></div></div>" +
-    "<p>" + esc(a.t) + "</p>" +
-(facts.length
-  ? "<h3>Fun Facts</h3><ul>" +
-    facts.map(x => "<li>" + esc(x) + "</li>").join("") +
-    "</ul>"
-  : "") +
-"<p><b>Where in Al Dhafra:</b> " + esc(a.w) + '</p><div class="note"><b>How to treat it:</b> ' + esc(a.g) + '</div><button class="btn" style="align-self:center" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + "</button></div>";
+  if (!a) return show("dex");
+  const facts = FACTS[a.id] || FACTS[Object.keys(LEGACY_ANIMAL_IDS).find(key => LEGACY_ANIMAL_IDS[key] === a.id)] || [];
+  stopCam(); $("#nav").hidden = true;
+  const photo = S.p[a.id];
+  const hasPhoto = typeof photo === "string" && photo.startsWith("data:image/jpeg;base64,");
+  const number = String(A.indexOf(a) + 1).padStart(2, "0");
+  const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
+  const picture = hasPhoto
+    ? '<img src="' + esc(photo) + '" alt="Your discovery photo">'
+    : '<div class="atlas-no-photo">' + atlasIcon('camera') + '<span>No discovery photo on this device</span></div>';
+  $("#scr").innerHTML = '<article class="atlas-profile">' +
+    '<header class="atlas-top"><button class="atlas-back" onclick="show(\'dex\')">' + atlasIcon('back') + 'Familiars</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
+    '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
+      '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
+      '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
+      '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
+    '</section>' +
+    '<section class="atlas-protection"><div class="atlas-section-title">' + atlasIcon("shield") + '<h2>Observe responsibly</h2></div><p>' + esc(a.g) + '</p></section>' +
+    '<div class="atlas-tabs" aria-label="Species information">' +
+    '<button class="atlas-tab is-current" data-tab="profile" aria-pressed="true" onclick="profileTab(\'profile\')">Overview</button>' +
+    (facts.length ? '<button class="atlas-tab" data-tab="facts" aria-pressed="false" onclick="profileTab(\'facts\')">Fun facts <span>' + facts.length + '</span></button>' : '') + '</div>' +
+    '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Where in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
+    (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
+    '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + '</button></article>';
   $("#scr").scrollTop = 0;
+  focusScreenHeading();
 }
-function hint(id) { const a = byId(id); modal('<div class="orb hint-orb"><span class="animal-mark">' + a.e + "</span></div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }
+function hint(id) {
+  const a = byId(id); if(!a) return;
+  modal('<div class="atlas-clue-art">' + speciesCardIcon(a.id) + '</div><h2>Undiscovered species</h2><p>' + esc(a.i) + '</p>', "Got it");
+}
 function modal(h, b) {
-  const m = document.createElement("div"); m.className = "md"; m.onclick = () => m.remove();
-  m.innerHTML = '<div class="mc" onclick="event.stopPropagation()">' + h + '<button class="btn" style="min-width:140px;padding:12px 28px">' + b + "</button></div>";
-  m.querySelector("button").onclick = () => m.remove(); $("#app").appendChild(m); m.querySelector("button").focus();
+  if (activeModalClose) activeModalClose(false);
+  const previous = document.activeElement;
+  const m = document.createElement("div");
+  m.className = "md";
+  m.innerHTML = '<div class="mc" role="dialog" aria-modal="true" aria-label="Wildlife guide message">' +
+    h + '<button type="button" class="btn modal-confirm">' + esc(b) + '</button></div>';
+  const dialog=m.querySelector(".mc"), heading=dialog.querySelector("h2"), button=m.querySelector(".modal-confirm");
+  if(heading) { heading.id="guide-modal-title"; dialog.setAttribute("aria-labelledby",heading.id); dialog.removeAttribute("aria-label"); }
+  const close = (restore=true) => {
+    m.remove();
+    $("#scr").inert=false; $("#nav").inert=false;
+    activeModalClose=null;
+    if(restore && previous && previous.isConnected && typeof previous.focus==="function") previous.focus({ preventScroll:true });
+  };
+  activeModalClose=close;
+  m.addEventListener("click", event => { if(event.target===m) close(); });
+  m.addEventListener("keydown", event => {
+    if(event.key==="Escape"){event.preventDefault(); close();}
+    if(event.key==="Tab"){event.preventDefault(); button.focus();}
+  });
+  button.addEventListener("click", () => close());
+  $("#scr").inert=true; $("#nav").inert=true;
+  $("#app").appendChild(m);
+  button.focus();
 }
 async function reset() {
   const r = $("#rs");
@@ -335,14 +528,25 @@ async function recognise(src) {
 
 /* ---------- Camera ---------- */
 function startCam() {
-  const cm = $("#cm");
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cm.textContent = "Camera not available. Tap the shutter to take or choose a photo."; return; }
+  const video = $("#vid");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    cameraState("unavailable","Camera unavailable","Use Upload to select an animal photo.");
+    return;
+  }
   navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }).then(s => {
-    if (!$("#vid")) { s.getTracks().forEach(t => t.stop()); return; }
-    stream = s; $("#vid").srcObject = s; cm.textContent = "Loading animal models…";
-    return loadModels().then(() => { if (!$("#vid")) return; cm.style.display = "none"; tick(); })
-      .catch(() => { cm.textContent = "Couldn’t load the animal models. Check your connection and reload."; });
-  }).catch(() => { cm.textContent = "Camera access is blocked. Tap the shutter to take or choose a photo instead."; });
+    if ($("#vid") !== video) { s.getTracks().forEach(t => t.stop()); return; }
+    stream = s; video.srcObject = s;
+    cameraState("loading","Loading model","Preparing animal recognition…");
+    return loadModels().then(() => {
+      if ($("#vid") !== video) return;
+      cameraState("live","Camera ready","");
+      tick();
+    }).catch(() => {
+      if ($("#vid") === video) cameraState("unavailable","Model unavailable","Couldn't load the animal models. Check your connection and try again.");
+    });
+  }).catch(() => {
+    if ($("#vid") === video) cameraState("unavailable","Camera unavailable","Camera access is blocked. You can still upload a photo.");
+  });
 }
 function stopCam() {
   clearTimeout(timer); timer = null;
@@ -351,8 +555,9 @@ function stopCam() {
 }
 function torch(on) { if (!stream) return; const t = stream.getVideoTracks()[0]; try { t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); } catch (e) {} }
 function toggleFlash() {
-  flash = !flash; $("#fb").className = "rb" + (flash ? " on" : ""); torch(flash);
-  if (flash) modal("<p>" + TIP + "</p>", "Got it");
+  flash = false;
+  torch(false);
+  photoTips();
 }
 
 /* ---------- Distance sensing and the too-close warning ---------- */
@@ -407,10 +612,10 @@ function setWarn(on, safe, est) {
   if (on) {
     if (!tooClose && navigator.vibrate) navigator.vibrate(200);
     tooClose = true; farCount = 0;
-    w.innerHTML = "<div><b>You’re too close</b><span>About " + (est < 1 ? "under 1" : Math.round(est)) + " m away. Move back to at least " + safe + " m to protect the animal.</span></div>";
+    w.innerHTML = "<div><b>You’re too close</b><span>Estimated distance: " + (est < 1 ? "under 1" : Math.round(est)) + " m away. Move back to at least " + safe + " m to protect the animal.</span></div>";
     w.classList.add("on");
   } else { tooClose = false; farCount = 0; w.classList.remove("on"); w.innerHTML = ""; }
-  const s = $("#sh"); if (s) s.classList.toggle("off", on);
+  const s = $("#sh"); if (s) { s.classList.toggle("off", on); s.disabled = on; }
 }
 
 /* ---------- Taking a photo ---------- */
@@ -455,7 +660,7 @@ async function shoot(c, upload) {
       }
       busy = false; bio(r.id, nw); return;
     }
-    modal("<h2>Not a Familiar yet</h2><p>I couldn’t match this to an animal in the game. Try a closer, clearer photo.</p>", "Try again");
+    modal("<h2>No match found</h2><p>Try another clear photo taken from a safe distance. Never move closer just to get a match.</p>", "Try again");
   } catch (e) {
     modal("<p>Something went wrong while identifying. Check your connection and try again.</p>", "Got it");
   }

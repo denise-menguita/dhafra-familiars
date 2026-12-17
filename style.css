@@ -199,3 +199,52 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 @media(min-width:600px){.atlas-profile{padding:24px 32px 40px;gap:20px}.specimen-heading{padding:24px}.specimen-image{margin:0 16px;aspect-ratio:2/1}.specimen-traits{padding:24px}.atlas-continue{max-width:280px;justify-self:start}}
 @media(max-width:360px){.specimen-heading{padding:16px;flex-direction:column;gap:8px}.atlas-rarity{margin:0}.specimen-traits{grid-template-columns:1fr;padding:16px}}
 @media(prefers-reduced-motion:reduce){.atlas-panel{animation:none}}
+
+/* Field catalogue — the artwork will be added separately after species review. */
+#app[data-screen=dex]{max-width:940px}
+.atlas-collection{gap:20px}
+.atlas-catalogue-head{display:grid;grid-template-columns:1fr auto;gap:12px 16px;align-items:end;padding:8px 0 16px;border-bottom:1px solid var(--line)}
+.atlas-catalogue-head h1{font-family:Georgia,'Times New Roman',serif;font-size:clamp(32px,5vw,48px);font-weight:400;letter-spacing:-1px;line-height:1.1}
+.atlas-catalogue-head p{font-size:14px;color:var(--mut);margin-top:8px;line-height:1.4}
+.atlas-collection-count{display:flex;gap:4px;align-items:baseline;font-variant-numeric:tabular-nums;white-space:nowrap}
+.atlas-collection-count strong{font-size:36px;line-height:1;font-weight:600;color:var(--ink)}
+.atlas-collection-count span{font-size:16px;color:var(--mut)}
+.atlas-catalogue-head progress{grid-column:1/-1;border-radius:4px;height:6px}
+.atlas-filters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dex-filter{display:grid;gap:4px;min-width:0;font-size:12px;font-weight:600;color:var(--mut)}
+.dex-filter select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);padding:8px 28px 8px 12px;font:inherit;font-size:14px;cursor:pointer;color-scheme:light}
+@media(prefers-color-scheme:dark){.dex-filter select{color-scheme:dark}}
+.dex-filter select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.atlas-result-line{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:12px;line-height:1.4}
+.atlas-tier-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 4px;gap:12px}
+.atlas-tier-head h3{font-size:18px;color:currentColor;font-weight:600;margin:0}
+.atlas-tier-head span{font-size:12px;font-variant-numeric:tabular-nums;color:var(--mut)}
+.atlas-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.atlas-cell{display:grid;grid-template-rows:auto auto 1fr;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-width:0;transition:background 140ms ease,border-color 140ms ease,transform 140ms ease}
+.atlas-cell-meta{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-variant-numeric:tabular-nums;color:var(--mut);line-height:16px;padding:0 4px}
+.atlas-cell-meta .atlas-icon{width:15px;height:15px}
+.atlas-card-art{aspect-ratio:4/3;border-radius:6px;overflow:hidden;display:grid;place-items:center;background:#eee5d4;color:#615b4e}
+.atlas-card-art.habitat-sea,.atlas-card-art.habitat-coast{background:#dce9e8;color:#4d7377}
+.atlas-card-art img{width:100%;height:100%;object-fit:cover}
+.atlas-card-glyph{display:grid;place-items:center;width:100%;height:100%}
+.atlas-card-glyph .atlas-icon{width:48px;height:48px;stroke-width:1.25}
+.atlas-cell.undiscovered .atlas-card-art{background:var(--bg);color:var(--mut);border:1px dashed var(--line)}
+.atlas-cell.undiscovered .atlas-card-glyph .atlas-icon{opacity:.7}
+.atlas-cell-name{font-size:13px;font-weight:700;line-height:1.35;padding:4px;min-height:42px;display:flex;align-items:center;overflow-wrap:anywhere}
+.atlas-cell.undiscovered .atlas-cell-name{font-weight:500;color:var(--mut)}
+.atlas-cell.discovered{border-color:var(--acc)}
+.atlas-cell:active{transform:scale(.98)}
+.atlas-clue-art{width:96px;height:96px;display:grid;place-items:center;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--mut)}
+.atlas-clue-art .atlas-icon{width:54px;height:54px;stroke-width:1.25}
+.atlas-dex-empty{padding:32px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mut)}
+.atlas-dex-empty p{font-size:14px;margin-top:8px}
+@media(hover:hover) and (pointer:fine){.atlas-cell:hover{border-color:var(--acc);background:color-mix(in srgb,var(--card) 85%,var(--bg))}}
+@media(min-width:570px){.atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.atlas-card-art{aspect-ratio:5/4}.atlas-collection{gap:24px}}
+@media(min-width:780px){.atlas-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.atlas-card-glyph .atlas-icon{width:60px;height:60px}.atlas-collection{padding:32px 40px}.atlas-filters{max-width:460px}}
+@media(max-width:350px){.atlas-grid{gap:8px}.atlas-cell{padding:6px}.atlas-cell-name{font-size:12px}.atlas-result-line{flex-direction:column;align-items:flex-start}}
+
+/* Preserve the original species-specific marks while the artwork is pending. */
+.atlas-card-glyph .animal-mark,.atlas-clue-art .animal-mark{font-size:48px;line-height:1}
+.atlas-cell.undiscovered .animal-mark,.atlas-clue-art .animal-mark{filter:grayscale(1) brightness(0);opacity:.42}
+@media(prefers-color-scheme:dark){.atlas-cell.undiscovered .animal-mark,.atlas-clue-art .animal-mark{filter:grayscale(1) brightness(0) invert(1);opacity:.4}}
+@media(min-width:780px){.atlas-card-glyph .animal-mark{font-size:58px}}

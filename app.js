@@ -125,31 +125,73 @@ const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
 const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : '<span class="animal-mark">' + a.e + '</span>') + "</div>";
 
-/* Familiars list, grouped by rarity. Change TIER_ORDER to reorder the sections. */
+/* Field catalogue. Filters affect visibility only, never saved discoveries. */
 const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
+const dexFilter = { habitat: "all", status: "all" };
+const SPECIES_CARD_ICONS = {
+  arabian_oryx:"paw",arabian_sand_gazelle:"paw",sand_cat:"paw",ruppells_fox:"paw",
+  arabian_red_fox:"paw",indian_crested_porcupine:"paw",
+  egyptian_spiny_tailed_lizard:"reptile",desert_monitor:"reptile",
+  asian_houbara_bustard:"bird",sooty_falcon:"bird",greater_flamingo:"bird",osprey:"bird",
+  socotra_cormorant:"bird",desert_eagle_owl:"bird",peregrine_falcon:"bird",
+  dugong:"sea",indian_ocean_humpback_dolphin:"sea",indo_pacific_bottlenose_dolphin:"sea",
+  hawksbill_turtle:"shell",green_turtle:"shell"
+};
+function speciesCardIcon(id) { const a = byId(id); return a ? '<span class="animal-mark">' + a.e + '</span>' : atlasIcon("paw"); }
+function filterSelect(id,label,values,selected) {
+  return '<label class="dex-filter"><span>' + esc(label) + '</span><select id="' + id + '" onchange="setDexFilters()">' +
+    values.map(([value,text]) => '<option value="' + value + '"' + (selected===value?' selected':'') + '>' + esc(text) + '</option>').join('') + '</select></label>';
+}
+function setDexFilters() {
+  const habitat = $("#filter-habitat"), status = $("#filter-status");
+  if (habitat && status) { dexFilter.habitat = habitat.value; dexFilter.status = status.value; }
+  applyDexFilters();
+}
+function applyDexFilters() {
+  let shown=0;
+  document.querySelectorAll(".rarity-group").forEach(group => {
+    let count=0;
+    group.querySelectorAll(".atlas-cell").forEach(card => {
+      const matchHabitat = dexFilter.habitat==="all" || card.dataset.habitats.split(",").includes(dexFilter.habitat);
+      const matchStatus = dexFilter.status==="all" || card.dataset.status===dexFilter.status;
+      card.hidden=!(matchHabitat && matchStatus);
+      if (!card.hidden) { count++; shown++; }
+    });
+    group.hidden=count===0;
+  });
+  const empty=$("#dex-empty"), result=$("#dex-results");
+  if(empty) empty.hidden=shown>0;
+  if(result) result.textContent=(dexFilter.habitat==="all" && dexFilter.status==="all") ? A.length+" species" : shown+" matching species";
+}
 function dexHTML() {
   const cell = a => {
-    const f = S.f.includes(a.id);
-    return '<button class="cell' + (f ? "" : " lock") + '" onclick="' +
-      (f ? "bio('" + a.id + "',false)" : "hint('" + a.id + "')") + '">' +
-      orb(a) + '<span class="animal-name">' + (f ? esc(a.n) : "???") + '</span></button>';
+    const found = S.f.includes(a.id);
+    const n = String(A.indexOf(a)+1).padStart(2,"0");
+    const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
+    const habitats = a.h.map(x => x[1].toLowerCase()).join(",");
+    const photo = S.p[a.id];
+    const hasPhoto = found && typeof photo==="string" && photo.startsWith("data:image/jpeg;base64,");
+    const art = hasPhoto ? '<img src="' + esc(photo) + '" alt="">' : '<div class="atlas-card-glyph">' + speciesCardIcon(a.id) + '</div>';
+    return '<button class="atlas-cell'+(found?' discovered':' undiscovered')+'" data-habitats="'+esc(habitats)+'" data-status="'+(found?'discovered':'unseen')+'" aria-label="'+(found?esc(a.n):'Undiscovered species '+n+', view clue')+'" onclick="' +
+      (found ? "bio('"+a.id+"',false)" : "hint('"+a.id+"')") + '">' +
+      '<div class="atlas-cell-meta"><span>'+n+'</span>'+atlasIcon(found?'book':'lock')+'</div>' +
+      '<div class="atlas-card-art habitat-'+habitat+'">'+art+'</div>' +
+      '<div class="atlas-cell-name">'+(found?esc(a.n):'Undiscovered')+'</div></button>';
   };
-  const secs = TIER_ORDER.map(t => {
-    const l = A.filter(a => a.r === t); if (!l.length) return "";
-    const n = l.filter(a => S.f.includes(a.id)).length;
-    return '<section class="rarity-group t-' + t + '"><h3 class="sec">' + t +
-      '<span>' + n + '/' + l.length + '</span></h3><div class="grid">' +
-      l.map(cell).join("") + '</div></section>';
+  const secs = TIER_ORDER.map(t=>{
+    const l=A.filter(a=>a.r===t); if(!l.length) return "";
+    const n=l.filter(a=>S.f.includes(a.id)).length;
+    return '<section class="rarity-group t-'+t+'"><header class="atlas-tier-head"><h3>'+esc(t)+'</h3><span>'+n+' / '+l.length+' found</span></header><div class="atlas-grid">'+l.map(cell).join("")+'</div></section>';
   }).join("");
-  const count = S.f.length;
-  return '<div class="c collection"><header class="collection-head"><h2>Familiars</h2>' +
-    '<div class="progress-card"><div class="progress-label"><span>Discovered</span><strong>' +
-    count + ' <span>/ ' + A.length + '</span></strong></div><progress value="' + count +
-    '" max="' + Math.max(1, A.length) + '" aria-label="Animals discovered"></progress></div>' +
-    '<p class="mut">Tap an undiscovered animal for a hint.</p></header>' + secs +
+  const count=S.f.length;
+  return '<div class="c collection atlas-collection"><header class="atlas-catalogue-head"><div><h1>Familiars</h1><p>Discover the wildlife of Al Dhafra</p></div><div class="atlas-collection-count"><strong>'+count+'</strong><span>/ '+A.length+'</span></div>' +
+    '<progress value="'+count+'" max="'+Math.max(1,A.length)+'" aria-label="Animals discovered"></progress></header>' +
+    '<div class="atlas-filters">'+filterSelect("filter-habitat","Habitat",[["all","All habitats"],["desert","Desert"],["coast","Coast"],["sea","Sea"]],dexFilter.habitat)+
+    filterSelect("filter-status","Collection",[["all","All species"],["discovered","Discovered"],["unseen","Undiscovered"]],dexFilter.status)+'</div>' +
+    '<div class="atlas-result-line"><span id="dex-results" aria-live="polite">'+A.length+' species</span><span>Tap to view a clue or profile</span></div>'+
+    secs+'<div id="dex-empty" class="atlas-dex-empty" hidden><strong>No matching species</strong><p>Try a different habitat or collection filter.</p></div>' +
     '<footer class="collection-footer">' +
-    (account ? '<p class="mut cloudnote">Signed in as <strong>' + esc(account.email || "player") +
-    '</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
+    (account ? '<p class="mut cloudnote">Signed in as <strong>'+esc(account.email || "player")+'</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
     '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') +
     '<button class="lnk reset-link" id="rs" onclick="reset()">Reset progress</button></footer></div>';
 }
@@ -259,10 +301,12 @@ function show(n) {
   $("#nav").hidden = !(n === "explore" || n === "dex");
   $("#n1").className = n === "explore" ? "on" : ""; $("#n2").className = n === "dex" ? "on" : "";
   if (n === "explore") startCam();
+  if (n === "dex") applyDexFilters();
 }
 
 /* Atlas profile: one icon language for observation, habitat and diet. */
 const ATLAS_ICONS = {
+  lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   back: '<path d="m12 19-7-7 7-7M5 12h14"/>',
   desert: '<circle cx="17" cy="6" r="2"/><path d="M2 18c4-5 7-7 10-7s6 4 10 7M2 21h20"/>',
   coast: '<path d="M3 11c3-4 6-4 9 0s6 4 9 0M3 17c3-4 6-4 9 0s6 4 9 0M5 5h14"/>',
@@ -325,7 +369,10 @@ function bio(id, nw) {
     '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + '</button></article>';
   $("#scr").scrollTop = 0;
 }
-function hint(id) { const a = byId(id); modal('<div class="orb hint-orb"><span class="animal-mark">' + a.e + "</span></div><h2>???</h2><p>" + esc(a.i) + "</p>", "Got it"); }
+function hint(id) {
+  const a = byId(id); if(!a) return;
+  modal('<div class="atlas-clue-art">' + speciesCardIcon(a.id) + '</div><h2>Undiscovered species</h2><p>' + esc(a.i) + '</p>', "Got it");
+}
 function modal(h, b) {
   const m = document.createElement("div"); m.className = "md"; m.onclick = () => m.remove();
   m.innerHTML = '<div class="mc" onclick="event.stopPropagation()">' + h + '<button class="btn" style="min-width:140px;padding:12px 28px">' + b + "</button></div>";

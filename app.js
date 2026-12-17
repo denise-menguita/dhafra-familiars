@@ -197,11 +197,16 @@ function dexHTML() {
 }
 
 /* ---------- Accounts (Supabase Auth) ---------- */
-function authErr(m) { const e = $("#err"); if (e) e.textContent = m; }
+function authErr(m, kind="error") {
+  const e = $("#err"); if (!e) return;
+  e.dataset.kind = kind;
+  e.setAttribute("role", kind === "error" ? "alert" : "status");
+  e.textContent = m;
+}
 let authBusy = false;
 function authWait(on) {
   authBusy = on;
-  document.querySelectorAll("#scr button").forEach(btn => btn.disabled = on);
+  document.querySelectorAll("#scr button, #scr input").forEach(control => control.disabled = on);
 }
 async function enterAccount(user) {
   await loadAccount(user);
@@ -215,13 +220,13 @@ async function signUp() {
   if (p.length < 10 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9]/.test(p))
     return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
   if (p !== p2) return authErr("Passwords don't match.");
-  authErr("Creating your account..."); authWait(true);
+  authErr("Creating your account…", "status"); authWait(true);
   try {
     const { data, error } = await cloud.auth.signUp({ email, password: p });
     if (error) throw error;
     if (!data.session) {
       show("login");
-      authErr("Check your email to confirm your account, then log in.");
+      authErr("Check your email to confirm your account, then sign in.", "notice");
     } else await enterAccount(data.session.user);
   } catch (e) { authErr(e.message || "Couldn't create your account."); }
   finally { authWait(false); }
@@ -231,7 +236,7 @@ async function logIn() {
   if (!cloud) return authErr("Cloud login is not configured.");
   const email = $("#un").value.trim(), password = $("#pw").value;
   if (!email || !password) return authErr("Enter your email and password.");
-  authErr("Logging in..."); authWait(true);
+  authErr("Signing in…", "status"); authWait(true);
   try {
     const { data, error } = await cloud.auth.signInWithPassword({ email, password });
     if (error) throw error;
@@ -257,7 +262,7 @@ const EYE = svg("eye", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12
 const EYE_OFF = svg("eyeoff", '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>');
 
 function pwField(id, label, auto) {
-  return '<label for="' + id + '">' + label + '</label><div class="field"><input type="password" id="' + id + '" placeholder="' + label + '" autocomplete="' + auto + '"><button type="button" class="peek" onclick="togglePw(this)" aria-label="Show password">' + EYE + EYE_OFF + '</button></div>';
+  return '<label for="' + id + '">' + label + '</label><div class="field"><input type="password" id="' + id + '" placeholder="' + label + '" autocomplete="' + auto + '" required' + (id === "pw" && auto === "new-password" ? ' aria-describedby="password-requirements"' : "") + '> <button type="button" class="peek" onclick="togglePw(this)" aria-label="Show password">' + EYE + EYE_OFF + '</button></div>';
 }
 function togglePw(btn) {
   const i = btn.previousElementSibling, showing = i.type === "password";
@@ -272,7 +277,7 @@ function atlasBrand(back) {
     '<span class="entry-logo">' + PAW + '</span><span>Dhafra Familiars</span></div>';
 }
 function welcomeHTML() {
-  return '<main class="entry-screen welcome-entry">' + atlasBrand(false) +
+  return '<section class="entry-screen welcome-entry">' + atlasBrand(false) +
     '<div class="entry-intro"><h1>Explore Al Dhafra.<br>Protect its wildlife.</h1>' +
     '<p>Discover animals, learn their stories and build your own wildlife collection without disturbing the places they call home.</p></div>' +
     '<div class="atlas-cover"><div class="cover-caption"><span>Wildlife field guide</span><strong>' + A.length + ' species</strong></div>' +
@@ -283,24 +288,24 @@ function welcomeHTML() {
     '</div></div>' +
     '<div class="entry-actions"><button class="btn" onclick="show(\'guest\')">Start exploring</button>' +
     '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button>' +
-    '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p></div></main>';
+    '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p></div></section>';
 }
 function guestHTML() {
-  return '<main class="entry-screen guest-entry">' + atlasBrand(true) +
+  return '<section class="entry-screen guest-entry">' + atlasBrand(true) +
     '<div class="guest-content"><div class="guest-mark">' + atlasIcon('book') + '</div><h1>Explore as a guest?</h1>' +
     '<p>You can discover animals without creating an account. Your guest collection stays on this device.</p>' +
     '<div class="guest-note">' + atlasIcon('info') + '<p>Create an account to sync your discoveries across devices. Guest progress does not transfer automatically.</p></div></div>' +
     '<div class="entry-actions"><button class="btn" onclick="show(\'explore\')">Continue as guest</button>' +
-    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></main>';
+    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></section>';
 }
 function authHTML(signup) {
-  return '<main class="entry-screen auth-entry">' + atlasBrand(true) +
+  return '<section class="entry-screen auth-entry">' + atlasBrand(true) +
     '<header class="auth-heading"><h1>' + (signup ? "Create your account" : "Sign in to your atlas") + '</h1>' +
     '<p>' + (signup ? "Keep your discoveries with you across devices." : "Continue discovering Al Dhafra’s wildlife.") + '</p></header>' +
     '<form class="auth atlas-auth" novalidate onsubmit="event.preventDefault();' + (signup ? "signUp()" : "logIn()") + '">' +
     '<label for="un">Email address</label><input type="email" id="un" placeholder="you@example.com" autocomplete="email" required>' +
     pwField("pw","Password", signup?"new-password":"current-password") +
-    (signup ? '<p class="mut small password-note">At least 10 characters, with uppercase, lowercase, a number and a symbol.</p>' +
+    (signup ? '<p class="mut small password-note" id="password-requirements">At least 10 characters, with uppercase, lowercase, a number and a symbol.</p>' +
     pwField("pw2","Confirm password","new-password") : '') +
     '<p class="err" id="err" role="alert"></p>' +
     '<button type="submit" class="btn">' + (signup ? "Create account" : "Sign in") + '</button>' +
@@ -308,7 +313,7 @@ function authHTML(signup) {
     '</form><div class="entry-actions auth-switches">' +
     (signup ? '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p>' :
       '<p class="entry-switch">New to Dhafra Familiars? <button class="lnk" onclick="show(\'signup\')">Create account</button></p>') +
-    '<button class="entry-secondary" onclick="show(\'guest\')">Continue as guest</button></div></main>';
+    '<button class="entry-secondary" onclick="show(\'guest\')">Continue as guest</button></div></section>';
 }
 
 /* ---------- Camera interface ---------- */
@@ -337,22 +342,36 @@ function cameraState(state, label, message) {
 }
 
 /* ---------- Screens ---------- */
+let activeModalClose = null;
+function focusScreenHeading() {
+  const heading = $("#scr h1, #scr h2");
+  if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
+}
 function show(n) {
+  if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = n;
   stopCam(); flash = false; rs = false;
-  const m = {
-    welcome: welcomeHTML(),
-    signup: authHTML(true),
-    login: authHTML(false),
-    guest: guestHTML(),
-    explore: exploreHTML(),
-    dex: dexHTML()
+  const views = {
+    welcome: welcomeHTML,
+    signup: () => authHTML(true),
+    login: () => authHTML(false),
+    guest: guestHTML,
+    explore: exploreHTML,
+    dex: dexHTML
   };
-  $("#scr").innerHTML = m[n]; $("#scr").scrollTop = 0;
+  if (!views[n]) return show("welcome");
+  $("#scr").innerHTML = views[n](); $("#scr").scrollTop = 0;
   $("#nav").hidden = !(n === "explore" || n === "dex");
-  $("#n1").className = n === "explore" ? "on" : ""; $("#n2").className = n === "dex" ? "on" : "";
+  [["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"]].forEach(([selector,screen,icon,label]) => {
+    const btn=$(selector);
+    btn.className = n===screen ? "on" : "";
+    btn.innerHTML=atlasIcon(icon)+'<span>'+label+'</span>';
+    if(n===screen) btn.setAttribute("aria-current","page");
+    else btn.removeAttribute("aria-current");
+  });
   if (n === "explore") startCam();
   if (n === "dex") applyDexFilters();
+  focusScreenHeading();
 }
 
 /* Atlas profile: one icon language for observation, habitat and diet. */
@@ -396,6 +415,7 @@ function profileTab(tab) {
   document.querySelectorAll('.atlas-panel').forEach(panel => {panel.hidden = panel.dataset.tab !== tab;});
 }
 function bio(id, nw) {
+  if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = "bio";
   const a = byId(id);
   if (!a) return show("dex");
@@ -423,15 +443,37 @@ function bio(id, nw) {
     (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
     '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + '</button></article>';
   $("#scr").scrollTop = 0;
+  focusScreenHeading();
 }
 function hint(id) {
   const a = byId(id); if(!a) return;
   modal('<div class="atlas-clue-art">' + speciesCardIcon(a.id) + '</div><h2>Undiscovered species</h2><p>' + esc(a.i) + '</p>', "Got it");
 }
 function modal(h, b) {
-  const m = document.createElement("div"); m.className = "md"; m.onclick = () => m.remove();
-  m.innerHTML = '<div class="mc" onclick="event.stopPropagation()">' + h + '<button class="btn" style="min-width:140px;padding:12px 28px">' + b + "</button></div>";
-  m.querySelector("button").onclick = () => m.remove(); $("#app").appendChild(m); m.querySelector("button").focus();
+  if (activeModalClose) activeModalClose(false);
+  const previous = document.activeElement;
+  const m = document.createElement("div");
+  m.className = "md";
+  m.innerHTML = '<div class="mc" role="dialog" aria-modal="true" aria-label="Wildlife guide message">' +
+    h + '<button type="button" class="btn modal-confirm">' + esc(b) + '</button></div>';
+  const dialog=m.querySelector(".mc"), heading=dialog.querySelector("h2"), button=m.querySelector(".modal-confirm");
+  if(heading) { heading.id="guide-modal-title"; dialog.setAttribute("aria-labelledby",heading.id); dialog.removeAttribute("aria-label"); }
+  const close = (restore=true) => {
+    m.remove();
+    $("#scr").inert=false; $("#nav").inert=false;
+    activeModalClose=null;
+    if(restore && previous && previous.isConnected && typeof previous.focus==="function") previous.focus({ preventScroll:true });
+  };
+  activeModalClose=close;
+  m.addEventListener("click", event => { if(event.target===m) close(); });
+  m.addEventListener("keydown", event => {
+    if(event.key==="Escape"){event.preventDefault(); close();}
+    if(event.key==="Tab"){event.preventDefault(); button.focus();}
+  });
+  button.addEventListener("click", () => close());
+  $("#scr").inert=true; $("#nav").inert=true;
+  $("#app").appendChild(m);
+  button.focus();
 }
 async function reset() {
   const r = $("#rs");

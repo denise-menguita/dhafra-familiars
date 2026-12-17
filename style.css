@@ -345,3 +345,21 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 @media(min-width:600px){.entry-screen{padding:32px 48px 40px;gap:28px}.auth-entry{gap:20px}.cover-habitat{aspect-ratio:5/4}}
 @media(max-height:680px){.entry-screen{justify-content:flex-start;gap:16px;padding-top:16px}}
 @media(hover:hover) and (pointer:fine){.entry-secondary:hover,.entry-back:hover{background:color-mix(in srgb,var(--card) 75%,var(--bg))}}
+
+/* Release polish: consistent controls, readable states, keyboard and small-screen support. */
+nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:10px;transition:background 140ms ease,color 140ms ease}
+nav button .atlas-icon{width:19px;height:19px;flex:none}
+nav button.on{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
+nav button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.atlas-collection-count,.atlas-number,.atlas-cell-meta,.progress-label,.atlas-tier-head span{font-variant-numeric:tabular-nums}
+.atlas-auth .err[data-kind=status],.atlas-auth .err[data-kind=notice]{color:var(--mut)}
+.atlas-auth .err[data-kind=notice]{padding:8px 12px;background:var(--bg);border-radius:8px}
+.md{padding:16px;overscroll-behavior:contain}
+.mc{max-height:calc(100dvh - 32px);overflow:auto;align-items:flex-start;text-align:left;gap:16px;padding:20px;border-radius:16px}
+.mc h2{font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.15;font-weight:400;letter-spacing:0}
+.mc .atlas-clue-art{align-self:center}
+.mc .modal-confirm{width:100%;min-height:44px;border-radius:10px;font-size:15px;padding:12px 16px}
+#scr h1:focus,#scr h2:focus{outline:none}
+button:disabled{cursor:not-allowed}
+@media(max-width:390px){.atlas-catalogue-head{gap:10px}.atlas-collection-count strong{font-size:30px}.atlas-result-line{align-items:flex-start;gap:5px}.entry-screen{padding-left:16px;padding-right:16px}.atlas-profile{padding-left:12px;padding-right:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

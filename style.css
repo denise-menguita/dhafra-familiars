@@ -428,3 +428,16 @@ button:disabled{cursor:not-allowed}
 .atlas-auth .privacy-consent label{display:inline;font-size:13px;line-height:1.45;flex:0 1 auto}
 .atlas-auth .privacy-consent .privacy-link{display:inline;flex:0 0 auto;line-height:1.45}
 .atlas-auth .privacy-consent>span{line-height:1.45}
+
+
+/* Full-bleed camera layout: status sits inside the lower-left of the viewfinder. */
+#app[data-screen=explore]{width:100%;max-width:none;margin:0}
+#app[data-screen=explore] #scr{overflow:hidden}
+.explore-shell{padding:0;gap:0;width:100%;min-height:0}
+.atlas-view{width:100%;min-height:0;flex:1;border:0;border-radius:0}
+.atlas-view .msg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:min(320px,calc(100% - 32px));margin:0;padding:0;text-align:center}
+.atlas-rule{left:50%;top:14px}
+.camera-indicator{position:absolute;left:16px;bottom:14px;z-index:3;padding:0;color:#f6f4eb;font-size:12px}
+.camera-indicator::before{background:currentColor}
+.camera-indicator[data-state=live]::before{background:#91c49b}
+.atlas-controls{flex:none;width:100%;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))}

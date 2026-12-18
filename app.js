@@ -126,7 +126,7 @@ const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").j
 const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : '<span class="animal-mark">' + a.e + '</span>') + "</div>";
 
 /* Field catalogue. Filters affect visibility only, never saved discoveries. */
-const TIER_ORDER = ["Uncommon", "Rare", "Legendary", "Common"];
+const TIER_ORDER = ["Common", "Uncommon", "Rare", "Legendary"];
 const dexFilter = { habitat: "all", status: "all" };
 const SPECIES_CARD_ICONS = {
   arabian_oryx:"paw",arabian_sand_gazelle:"paw",sand_cat:"paw",ruppells_fox:"paw",

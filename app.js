@@ -353,13 +353,14 @@ function photoTips() {
     esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>', 'Got it');
 }
 function exploreHTML() {
-  return '<div class="explore-shell"><header class="explore-head"><div><h1>Explore</h1><p>Observe wildlife without disturbing it</p></div><span class="camera-indicator" id="cam-status" role="status">Starting camera</span></header>' +
+  return '<div class="explore-shell">' +
     '<div class="view atlas-view" data-state="starting"><video id="vid" autoplay playsinline muted></video>' +
     '<div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
     '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>Flash off · Keep your distance</span></button>' +
     '<div class="msg" id="cm">Waiting for camera access…</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
-    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div></div>' +
-    '<div class="ctl atlas-controls">' +
+    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div>' +
+    '<span class="camera-indicator" id="cam-status" role="status">Starting camera</span></div>' +
+    '<div class="ctl atlas-controls">'
     (CFG.upload ? '<button class="camera-action" onclick="$(\'#fu\').click()" aria-label="Upload photo">' + atlasIcon('upload') + '<span>Upload</span></button>' : '<span></span>') +
     '<div class="capture-control"><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><span>Capture</span></div>' +
     '<button class="camera-action" onclick="photoTips()" aria-label="Photo tips">' + atlasIcon('info') + '<span>Tips</span></button></div>' +

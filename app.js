@@ -207,6 +207,34 @@ let authBusy = false;
 function authWait(on) {
   authBusy = on;
   document.querySelectorAll("#scr button, #scr input").forEach(control => control.disabled = on);
+  if (!on) {
+    const consent = $("#privacy-consent");
+    const submit = $("#signup-submit");
+    if (consent && submit) submit.disabled = !consent.checked;
+  }
+}
+function updateConsent(input) {
+  const target = input.id === "guest-privacy-consent" ? $("#guest-continue") : $("#signup-submit");
+  if (target) target.disabled = !input.checked;
+}
+function privacyConsentHTML(id, copy) {
+  return '<div class="privacy-consent"><input type="checkbox" id="' + id + '" required onchange="updateConsent(this)">' +
+    '<label for="' + id + '">' + copy + '</label>' +
+    '<button type="button" class="privacy-link" onclick="openPrivacy()">Privacy Policy</button><span>.</span></div>';
+}
+let privacyReturnScreen = "welcome";
+function openPrivacy() {
+  privacyReturnScreen = $("#app").dataset.screen || "welcome";
+  show("privacy");
+}
+function privacyHTML() {
+  return '<section class="entry-screen privacy-entry">' +
+    '<div class="entry-brand"><button type="button" class="entry-back" onclick="show(privacyReturnScreen)" aria-label="Back">' + atlasIcon("back") + '</button>' +
+    '<span class="entry-logo">' + PAW + '</span><span>Dhafra Familiars</span></div>' +
+    '<header class="auth-heading"><h1>Privacy Policy</h1><p>How Dhafra Familiars handles your information.</p></header>' +
+    '<div class="privacy-document"><iframe title="Dhafra Familiars Privacy Policy" src="' + "https://docs.google.com/document/d/e/2PACX-1vTF1FLsF60Eek7AbHcg9LQR-cP887qsagDfdgEsz-oSsaRXvXdv3qR8sQeJChkU_qeATC4TwVtpbcW9/pub?embedded=true" +
+    '" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>' +
+    '<p class="privacy-refresh-note">This policy is loaded from the published document whenever you open this page.</p></section>';
 }
 async function enterAccount(user) {
   await loadAccount(user);
@@ -220,6 +248,7 @@ async function signUp() {
   if (p.length < 10 || !/[a-z]/.test(p) || !/[A-Z]/.test(p) || !/[0-9]/.test(p) || !/[^A-Za-z0-9]/.test(p))
     return authErr("Password needs at least 10 characters, with an uppercase letter, a lowercase letter, a number, and a symbol.");
   if (p !== p2) return authErr("Passwords don't match.");
+  if (!$("#privacy-consent")?.checked) return authErr("Please accept the Privacy Policy before creating your account.");
   authErr("Creating your account…", "status"); authWait(true);
   try {
     const { data, error } = await cloud.auth.signUp({ email, password: p });
@@ -295,7 +324,8 @@ function guestHTML() {
     '<div class="guest-content"><div class="guest-mark">' + atlasIcon('book') + '</div><h1>Explore as a guest?</h1>' +
     '<p>You can discover animals without creating an account. Your guest collection stays on this device.</p>' +
     '<div class="guest-note">' + atlasIcon('info') + '<p>Create an account to sync your discoveries across devices. Guest progress does not transfer automatically.</p></div></div>' +
-    '<div class="entry-actions"><button class="btn" onclick="show(\'explore\')">Continue as guest</button>' +
+    '<div class="entry-actions">' + privacyConsentHTML("guest-privacy-consent", "I have read and agree to the") +
+    '<button class="btn" id="guest-continue" disabled onclick="show(\'explore\')">Continue as guest</button>' +
     '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></section>';
 }
 function authHTML(signup) {
@@ -307,8 +337,9 @@ function authHTML(signup) {
     pwField("pw","Password", signup?"new-password":"current-password") +
     (signup ? '<p class="mut small password-note" id="password-requirements">At least 10 characters, with uppercase, lowercase, a number and a symbol.</p>' +
     pwField("pw2","Confirm password","new-password") : '') +
+    (signup ? privacyConsentHTML("privacy-consent", "I have read and agree to the") : '') +
     '<p class="err" id="err" role="alert"></p>' +
-    '<button type="submit" class="btn">' + (signup ? "Create account" : "Sign in") + '</button>' +
+    '<button type="submit" class="btn"' + (signup ? ' id="signup-submit" disabled' : '') + '>' + (signup ? "Create account" : "Sign in") + '</button>' +
     (signup ? '<p class="account-privacy">' + atlasIcon('shield') + '<span>Photos and guest progress stay on this device.</span></p>' : '') +
     '</form><div class="entry-actions auth-switches">' +
     (signup ? '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p>' :
@@ -356,6 +387,7 @@ function show(n) {
     signup: () => authHTML(true),
     login: () => authHTML(false),
     guest: guestHTML,
+    privacy: privacyHTML,
     explore: exploreHTML,
     dex: dexHTML
   };

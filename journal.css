@@ -144,4 +144,6 @@
 .sighting{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:var(--coast-art);color:var(--coast-ink)}
 .sighting svg{width:28px;flex:none}
 .sighting strong{display:block;font:21px Georgia;margin-top:5px}
-.sighting small{color:inherit}
+.sighting small{color:inherit;opacity:.72;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.sighting :is(time,em){display:block;margin-top:6px;font-size:14px;font-style:normal;opacity:.72}
+.sighting strong{overflow-wrap:anywhere}

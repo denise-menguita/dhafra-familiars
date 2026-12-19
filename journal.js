@@ -1,5 +1,4 @@
-const areas = ["Liwa", "Madinat Zayed", "Ghayathi", "Ruwais", "Al Mirfa", "Al Sila", "Dalma Island", "Sir Bani Yas Island", "Other Al Dhafra coast", "Other Al Dhafra desert", "Offshore waters", "Outside Al Dhafra"];
-// Approximate town centres, not boundaries or wildlife coordinates.
+// Approximate town centres. Offline fallback only, used when the place-name lookup fails.
 const centres=[
   ["Liwa",23.14,53.79],["Madinat Zayed",23.65,53.71],["Ghayathi",23.84,52.81],
   ["Ruwais",24.11,52.73],["Al Mirfa",24.09,53.49],["Al Sila",24.06,51.77],
@@ -9,7 +8,6 @@ const centres=[
   ["Al Ain, UAE",24.21,55.75],["Fujairah, UAE",25.13,56.33],
   ["Umm Al Quwain, UAE",25.56,55.55],["George Town, Penang, Malaysia",5.41,100.33]
 ];
-for(const [name] of centres) if(!areas.includes(name)) areas.push(name);
 function nearbyArea({latitude,longitude,accuracy}) {
   if(!Number.isFinite(accuracy)||accuracy>5000)return "";
   let nearest="", limit=18;
@@ -19,27 +17,50 @@ function nearbyArea({latitude,longitude,accuracy}) {
   }
   return nearest;
 }
-function locateCapture(){
+const GEOCODE_URL="https://api.bigdatacloud.net/data/reverse-geocode-client";
+const MAX_FIX_M=10000; // a less precise fix could name the wrong town, so it is not recorded
+// "City, Region, Country" from a lookup response. Repeated parts are dropped.
+function placeName(info){
+  const seen=new Set(), parts=[];
+  for(const raw of [info?.city||info?.locality, info?.principalSubdivision, info?.countryName]){
+    if(typeof raw!=="string") continue;
+    const part=raw.replace(/\s*\(the\)$/i,"").trim(), key=part.toLowerCase();
+    if(part && !seen.has(key)){seen.add(key);parts.push(part);}
+  }
+  return parts.join(", ").slice(0,120);
+}
+async function reverseGeocode({latitude,longitude}){
+  const ctl=new AbortController(), timer=setTimeout(()=>ctl.abort(),5000);
+  try{
+    // Rounded to 2 decimals (about 1 km): the exact spot never leaves the device.
+    const url=GEOCODE_URL+"?latitude="+latitude.toFixed(2)+"&longitude="+longitude.toFixed(2)+"&localityLanguage=en";
+    const res=await fetch(url,{signal:ctl.signal,referrerPolicy:"no-referrer"});
+    return res.ok?placeName(await res.json()):"";
+  }catch{return "";}
+  finally{clearTimeout(timer);}
+}
+function currentFix(){
   return new Promise(resolve=>{
     try{
       navigator.geolocation.getCurrentPosition(
-        pos=>resolve(nearbyArea(pos.coords)),
-        ()=>resolve(""),{maximumAge:0,timeout:9000,enableHighAccuracy:false});
-    }catch{resolve("");}
+        pos=>resolve(pos.coords),
+        ()=>resolve(null),{maximumAge:0,timeout:9000,enableHighAccuracy:false});
+    }catch{resolve(null);}
   });
 }
+// Resolves to a place name, or "" when location is denied, too imprecise or unavailable.
+async function locateCapture(){
+  const fix=await currentFix();
+  if(!fix||!Number.isFinite(fix.accuracy)||fix.accuracy>MAX_FIX_M) return "";
+  return (await reverseGeocode(fix))||nearbyArea(fix);
+}
+// Fills in the sighting card for a live capture. The place is saved with the entry, never typed in.
 function showPlace(request){
-  const status=$("#place-status"), area=$("#area"), form=area.form;
-  area.value="";
+  const status=$("#place-status"), form=$(".field-entry");
   form.dataset.taken=request.date;
-  let changed=false;
-  const override=()=>{changed=true;status.textContent=area.value||"Not recorded";};
-  area.addEventListener("change",override);
-  form.addEventListener("submit",override);
-  request.place.then(name=>{
-    if(!status.isConnected||changed)return;
-    area.value=name||"";
-    status.textContent=name?"Near "+name:"No automatic match. Choose an area below.";
+  form.pending=request.place.then(name=>{
+    form.dataset.place=name;
+    if(status.isConnected) status.textContent=name||"Location not recorded";
   });
 }
 let book = {}, revision = 0, bookReady = true, writing = false;
@@ -83,31 +104,36 @@ async function storeBook(next) {
   } finally { writing = false; }
 }
 function fieldEntry(a, capture) {
-  const area = book[a.id]?.area;
-  return `<form class="field-entry" onsubmit="saveEntry(event,'${a.id}')">
-    ${capture?`<div class="sighting">${atlasIcon("pin")}<div><small>Photographed &middot; ${esc(capture.date)}</small><strong id="place-status" role="status">Finding nearby area...</strong></div></div>`:""}
-    <label for="area">${atlasIcon('pin')} Where did you see it?</label>
-    <select id="area" name="area"><option value="">Not recorded</option>${areas.map(x=>`<option ${x===area?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <small>Check the area before saving. Saving replaces this species’ previous entry.</small>
+  const saved=book[a.id];
+  // Live capture: the place and date are filled in automatically. Otherwise show what was saved.
+  const card=capture?{label:"Found",place:"Finding your location...",when:capture.date}
+    :saved?.area||saved?.taken?{label:"Found",place:saved.area||"Location not recorded",when:saved.taken||""}
+    :{label:"Sighting",place:"Location not recorded",when:"",hint:"Photo uploads don't record where an animal was seen. Take a live photo to add it."};
+  // The location card and the journal form are separate blocks.
+  return `<div class="sighting">${atlasIcon("pin")}<div><small>${card.label}</small><strong id="place-status" role="status">${esc(card.place)}</strong>${card.when?`<time>${esc(card.when)}</time>`:""}${card.hint?`<em>${esc(card.hint)}</em>`:""}</div></div>
+  <form class="field-entry" onsubmit="saveEntry(event,'${a.id}')">
     <label for="note">Field journal</label>
     <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(book[a.id]?.note || "")}</textarea>
-    <small>Leave out exact locations and personal details.</small>
+    <small>Leave out exact locations and personal details. Saving replaces this species&rsquo; previous entry.</small>
     <button class="btn" ${bookReady?'':'disabled'}>Save entry</button>
     <output role="status">${bookReady?'':'Notes unavailable. Check the database setup and reload.'}</output></form>`;
 }
 async function saveEntry(event,id) {
   event.preventDefault();
-  const form=event.currentTarget, values=new FormData(form), area=values.get("area");
-  if (!S.f.includes(id) || (area && !areas.includes(area))) return;
+  const form=event.currentTarget, values=new FormData(form);
+  if (!S.f.includes(id)) return;
   const out=form.querySelector("output"), btn=form.querySelector("button");
   btn.disabled=true;
   out.textContent="Savingâ€¦";
   try {
-    const before=currentJourney();
-    const entry={taken:form.dataset?.taken||book[id]?.taken||"",area,note:values.get("note").trim(),edited:new Date().toISOString()};
+    // A location lookup that is still running gets a few seconds to finish.
+    if(form.pending) await Promise.race([form.pending,new Promise(done=>setTimeout(done,4000))]);
+    const before=currentJourney(), saved=book[id], live=form.dataset?.taken;
+    // A live capture sets both the date and the place. Reopening later keeps what was saved.
+    const entry={taken:live||saved?.taken||"",area:live?String(form.dataset.place||"").slice(0,120):saved?.area||"",note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
     if(form.isConnected) celebrate(before);
-    out.textContent=account?"Saved to your account":"Saved on this device";
+    out.textContent=(account?"Saved to your account":"Saved on this device")+(live&&!entry.area?". No location was recorded.":"");
   } catch(e) { out.textContent=e.message; }
   finally { btn.disabled=false; }
 }
@@ -153,7 +179,7 @@ function fieldPassport(entries) {
       <div class="folio-top"><time>${e.taken?"Photographed "+esc(e.taken):"Edited "+esc(String(e.edited||"").slice(0,10))}</time>
       ${visible?`<span class="seal">${atlasIcon(a.h[0][1].toLowerCase())}${esc(a.h[0][1])}</span>`:""}</div>
       ${visible?`<button class="species-link" onclick="bio('${a.id}',false,true)">${orb(a)}<span>${esc(a.n)}<em>${esc(a.s||"")}</em></span></button>`:"Archived entry"}
-      <div class="folio-place">${atlasIcon("pin")} ${esc(e.area||"Area not recorded")}</div>
+      <div class="folio-place">${atlasIcon("pin")} ${esc(e.area||"Location not recorded")}</div>
       <p>${esc(e.note||"No written observation.")}</p>
       <button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></article>`;
   });

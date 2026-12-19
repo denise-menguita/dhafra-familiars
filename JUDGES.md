@@ -27,7 +27,7 @@ These are Chrome captures at a phone-sized viewport using local project files. T
 
 **Explore → Upload** a clear photograph you already have of a peregrine falcon, Indian crested porcupine, sooty falcon, Indian Ocean humpback dolphin or Indo-Pacific bottlenose dolphin. These are the **five named classes** in [the bundled model](model/metadata.json). The guide contains **20 profiles**, not 20 trained species. The sixth class is a catch-all. No match is guaranteed.
 
-On a match, inspect **Observe responsibly**, save a note and reopen it under **Profile → Notes**. Leave the area blank for a sample photo. Repeat the same species: it should not earn another discovery. To check cloud persistence, sign in before discovering, then use the same account in a second browser. Expect the note, not the local photo thumbnail.
+On a match, inspect **Observe responsibly**, save a note and reopen it under **Profile → Notes**. A photo upload records no location or date. Use the live camera to see the automatic place and date. Repeat the same species: it should not earn another discovery. To check cloud persistence, sign in before discovering, then use the same account in a second browser. Expect the note, not the local photo thumbnail.
 
 ## How data moves
 
@@ -55,7 +55,7 @@ flowchart TD
 
 - **Before capture:** [app.js](app.js), functions `tick`, `check` and `setWarn`. A detected animal that appears too close can disable capture. Separate thresholds for triggering and clearing reduce flicker. This is an estimate, not a range sensor or a guarantee of safety. Do not approach wildlife to test it.
 - **After capture:** `shoot` and `classifyScores` use the custom model with a 0.70 threshold. MobileNet is a separate fallback if the custom model fails to load. Predictions are suggestions, not verified sightings. No field accuracy claim is made.
-- **Learning and privacy:** [journal.js](journal.js), `progressFor` and `storeBook`. XP rewards unique discoveries and learning, not proximity. One editable entry per species uses an optional broad area, with optional on-device location suggestions, not stored coordinates. Account saves compare revisions to avoid silently overwriting a newer journal. Participation is self-reported, not verified by partner organisations.
+- **Learning and privacy:** [journal.js](journal.js), `progressFor` and `storeBook`. XP rewards unique discoveries and learning, not proximity. One editable entry per species records an automatic place name and capture date on live captures only. Location is optional, rounded to about 1 km before a one-off place-name lookup, and coordinates are never stored. Account saves compare revisions to avoid silently overwriting a newer journal. Participation is self-reported, not verified by partner organisations.
 - **Storage:** [discoveries schema](supabase.sql) and [private journal schema](field-books.sql). The book holds entries, avatar choice, quiz flags and programme flags. See [setup instructions](README.md) for a separate Supabase installation. Generated illustrations are not evidence of a sighting.
 
 ## Repeatable technical check

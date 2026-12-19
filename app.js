@@ -425,7 +425,7 @@ function authHTML(signup) {
 /* ---------- Camera interface ---------- */
 function photoTips() {
   modal('<div class="tip-mark">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
-    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate. Live capture asks for location to suggest a nearby area on this device. You can deny it and still take photos.</p>' + matchHelp(), 'Got it');
+    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate. Live capture asks for your location to record the town or region and the date where you find an animal. Your position is rounded to about 1 km and sent once to a place-name service. Only the place name is saved, never coordinates. You can deny it and still take photos.</p>' + matchHelp(), 'Got it');
 }
 function exploreHTML() {
   return '<div class="explore-shell">' +
@@ -835,7 +835,7 @@ async function shoot(c, upload) {
   const bz=$("#busy");
   if(busy || !bz) return;
   const active=()=>bz.isConnected && (account?.id || null)===owner;
-  const capture=upload?null:{date:new Date().toLocaleDateString("en-GB"),place:locateCapture()};
+  const capture=upload?null:{date:new Date().toLocaleDateString(undefined,{year:"numeric",month:"2-digit",day:"2-digit"}),place:locateCapture()};
   busy=true;
   bz.style.display="grid";
   document.querySelectorAll(".atlas-controls button").forEach(btn=>btn.disabled=true);

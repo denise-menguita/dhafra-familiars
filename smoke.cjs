@@ -4,7 +4,7 @@ const animals=JSON.parse(fs.readFileSync('animals.json','utf8')),storage=new Map
 const node=k=>nodes[k]??={dataset:{},innerHTML:'',setAttribute(){},removeAttribute(){},focus(){},style:{}};
 const rows=new Map();
 const db={from(){let id,row,rev;return {select(){return this},eq(k,v){if(k==='user_id')id=v;else rev=v;return this},maybeSingle(){return {data:rows.get(id)}},insert(r){id=r.user_id;row=r;return this},update(r){row=r;return this},single(){if(rows.get(id)?.revision!==rev)return {error:true};rows.set(id,row);return {data:row}}}}};
-const c=vm.createContext({window:{DHAFRA_CLOUD:db},location:{search:''},URLSearchParams,document:{querySelector:node,querySelectorAll:()=>[]},fetch:()=>new Promise(()=>{}),clearTimeout,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},animals,FormData:class{get(k){return k==='area'?'Liwa':'<test>'}},event:{preventDefault(){},currentTarget:{querySelector:node}}});
+const c=vm.createContext({window:{DHAFRA_CLOUD:db},location:{search:''},URLSearchParams,document:{querySelector:node,querySelectorAll:()=>[]},fetch:()=>new Promise(()=>{}),clearTimeout,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},animals,FormData:class{get(k){return k==='area'?'Liwa':'<test>'}},event:{preventDefault(){},currentTarget:{querySelector:node,dataset:{taken:'19/12/2026',place:'Liwa, Abu Dhabi, United Arab Emirates'}}}});
 for(const f of ['journal.js','app.js'])run(fs.readFileSync(f,'utf8'));
 (async()=>{
  run('A=animals;loadGuest();S.f=A.map(a=>a.id)');
@@ -44,7 +44,7 @@ for(const f of ['journal.js','app.js'])run(fs.readFileSync(f,'utf8'));
  assert.equal(run('progressFor([]).xp'),25);
  run('book={}');
  console.log('PASS: model labels, catch-all, low scores, malformed scores and volunteer XP');
- for(const a of animals){run("bio('"+a.id+"',false)");assert.match(node('#scr').innerHTML,/Where did you see it/)}
+ for(const a of animals){run("bio('"+a.id+"',false)");assert.match(node('#scr').innerHTML,/Location not recorded/);assert.doesNotMatch(node('#scr').innerHTML,/<select/)}
  await run('saveEntry(event,A[0].id)');run('loadGuest();show("profile")');assert.match(node('#scr').innerHTML,/Liwa/);assert.match(node('#scr').innerHTML,/&lt;test&gt;/);
  assert.equal(run('progressFor([]).level'),1);
  assert.equal(run('progressFor(A).level'),9);

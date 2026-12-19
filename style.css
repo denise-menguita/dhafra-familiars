@@ -662,3 +662,7 @@ button:disabled{cursor:not-allowed}
 .mc.no-match h2{margin:0}
 .mc.no-match p{margin:0;line-height:1.6}
 .mc.no-match .modal-confirm{margin-top:4px;min-height:50px}
+
+
+/* Hide the live-camera readiness pill; retain status messages for unavailable states. */
+.atlas-view[data-state=live] .camera-indicator{display:none!important}

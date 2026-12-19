@@ -868,7 +868,21 @@ async function shoot(c, upload) {
       }
     }
     if(active()){
+      const start=preview.getBoundingClientRect();
       bio(r.id,nw,false,nw?before:null,capture);
+      // Animate the actual frame, not a previous discovery thumbnail.
+      const target=$(".specimen-image");
+      if(!nw && $("#personal-photo")) $("#personal-photo").src=thumb(c);
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches && target.animate){
+        const end=target.getBoundingClientRect();
+        const x=start.left+start.width/2-end.left-end.width/2;
+        const y=start.top+start.height/2-end.top-end.height/2;
+        target.animate([
+          {transform:`translate(${x}px,${y}px) scale(${start.width/end.width}) rotate(-5deg)`,borderRadius:"48px"},
+          {transform:"translateY(-5px) scale(1.02)",offset:.78},
+          {transform:"none"}
+        ],{duration:610,easing:"cubic-bezier(.22,.72,.23,1)"});
+      }
       if(capture){
         $(".specimen-card").after($(".sighting"));
         showPlace(capture);

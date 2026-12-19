@@ -483,3 +483,37 @@ button:disabled{cursor:not-allowed}
  .warn.on{animation:atlas-read .18s ease-out}
 }
 
+
+.atlas-view[data-state=unavailable] video{display:none}
+.atlas-view[data-state=unavailable]{background:radial-gradient(circle at 50% 33%,#2f5146,transparent 64%),#132521}
+.atlas-view[data-state=unavailable]::before,.atlas-view[data-state=unavailable]::after{content:"";display:block;position:absolute;top:81%;left:-20%;border-radius:50%;width:160%;height:60%;background:#426054;transform:rotate(-10deg)}
+.atlas-view[data-state=unavailable]::after{top:86%;left:-40%;background:#234239;transform:rotate(8deg)}
+.atlas-view[data-state=unavailable] .msg{max-height:calc(100% - 68px);overflow:auto;top:54%}
+.offline-mark{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 14px;border:1px solid #edd69b80;border-radius:50%;color:#ffdfa0}
+.offline-mark svg{width:34px;height:34px}
+.atlas-view .msg h1{font:28px Georgia,serif;color:#fff5df}
+.atlas-view .msg p{margin:10px auto 18px;max-width:275px}
+.atlas-view .msg .btn{font-size:15px;min-width:130px;padding:12px;background:#ffd890;color:#18211f}
+.atlas-view[data-state=loading] .msg{background:#14261fde;padding:12px 16px;border-radius:12px}
+.atlas-view #busy{z-index:3;background:#11231fee;overflow:auto}
+.scan-print{position:relative;overflow:hidden;border-radius:16px;border:2px solid #f7da95}
+.scan-print canvas{display:block;width:min(36vw,22dvh,180px);height:auto}
+.scan-print::after{content:"";position:absolute;inset:0 0 auto;height:2px;background:#ffe6a5;box-shadow:0 0 14px 5px #ffdb8b99}
+.atlas-view:has(#busy[style*="grid"]) :is(.camera-indicator,.atlas-rule){visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes read-photo{from{top:0}to{top:99%}}
+ .scan-print::after{animation:read-photo 1.45s ease-in-out infinite alternate}
+ .scan-print{animation:focus-in .22s ease-out}
+ .atlas-view[data-state=unavailable] .offline-mark{animation:atlas-read .3s ease-out}
+ .capture-control .shut:active:not(:disabled){transform:scale(.86)}
+}
+@media(max-height:560px){
+ .offline-mark,.warn .atlas-icon{display:none}
+ .atlas-controls{padding:4px 12px}
+ .capture-control .shut{width:48px;height:48px}
+ .atlas-view .warn.on,.scan-feedback{padding:8px}
+ .atlas-view .msg h1,.atlas-view .warn b{font-size:20px}
+ .atlas-view .msg p{margin:4px auto}
+ .atlas-view .camera-indicator{bottom:4px}
+}
+

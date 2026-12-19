@@ -382,7 +382,7 @@ function exploreHTML() {
     '<div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
     '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>No flash · Keep your distance</span></button>' +
     '<div class="msg" id="cm">Waiting for camera access…</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
-    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div>' +
+    '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback"><div class="scan-print"><canvas width="180" height="180"></canvas></div><strong>Identifying animal</strong><span>Comparing field marks with your guide</span></div></div>' +
     '<span class="camera-indicator" id="cam-status" role="status">Starting camera</span></div>' +
     '<div class="ctl atlas-controls">' +
     (CFG.upload ? '<button class="camera-action" onclick="$(\'#fu\').click()" aria-label="Upload photo">' + atlasIcon('upload') + '<span>Upload</span></button>' : '<span></span>') +
@@ -394,7 +394,17 @@ function cameraState(state, label, message) {
   const target=$(".atlas-view"), status=$("#cam-status"), cm=$("#cm");
   if(target) target.dataset.state=state;
   if(status) { status.textContent=label; status.dataset.state=state; }
-  if(cm) { cm.textContent=message || ""; cm.style.display=message?"block":"none"; }
+  if(cm) {
+    cm.hidden=!message;
+    cm.textContent=message || "";
+    if(state==="unavailable") {
+      const blocked=label==="Camera unavailable";
+      cm.innerHTML=`<div class="offline-mark">${atlasIcon(blocked?"camera":"scan")}</div>
+        <h1>${esc(label)}</h1><p>${blocked?"Choose a photo from your device, or allow camera access and retry.":esc(message)}</p>
+        <button class="btn" onclick="show('explore')">Try again</button>`;
+    }
+  }
+  if(status) status.hidden=state==="unavailable";
 }
 
 /* ---------- Screens ---------- */
@@ -717,7 +727,7 @@ function setWarn(on, safe, est) {
     if(w.innerHTML!==warning) w.innerHTML=warning;
     w.classList.add("on");
   } else { tooClose = false; farCount = 0; w.classList.remove("on"); w.innerHTML = ""; }
-  const s = $("#sh"); if (s) { s.classList.toggle("off", on); s.disabled = on; }
+  const s = $("#sh"); if (s) { s.classList.toggle("off", on); s.disabled = on || busy; }
 }
 
 /* ---------- Taking a photo ---------- */
@@ -728,9 +738,15 @@ function snap() {
   if (stream && v && v.videoWidth) shoot(crop(v, box, 0.15)); else $("#fi").click();
 }
 function pickFile(inp) {
+  if(busy) return;
   const f = inp.files && inp.files[0]; inp.value = ""; if (!f) return;
   const im = new Image();
+  im.onerror=()=>{
+    URL.revokeObjectURL(im.src);
+    if(inp.isConnected) modal("<h2>Photo unavailable</h2><p>Choose a readable JPEG or PNG image.</p>","Got it");
+  };
   im.onload = () => {
+    if(!inp.isConnected){ URL.revokeObjectURL(im.src); return; }
     const s = Math.min(1, 800 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas");
     c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s);
     c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); shoot(c, true);
@@ -739,36 +755,52 @@ function pickFile(inp) {
 }
 async function shoot(c, upload) {
   const owner = account?.id || null;
-  busy = true; const bz = $("#busy"); if (bz) bz.style.display = "grid";
+  const bz=$("#busy");
+  if(busy || !bz) return;
+  const active=()=>bz.isConnected && (account?.id || null)===owner;
+  busy=true;
+  bz.style.display="grid";
+  document.querySelectorAll(".atlas-controls button").forEach(btn=>btn.disabled=true);
   try {
+    const preview=bz.querySelector("canvas");
+    const side=Math.min(c.width,c.height);
+    preview.getContext("2d").drawImage(c,(c.width-side)/2,(c.height-side)/2,side,side,0,0,180,180);
     await loadModels();
+    if(!active()) return;
     let r = null;
     if (upload && det) { // uploaded photos: find the animal first, then crop to it for a better match
       const o = (await det.detect(c)).filter(x => COCO_ANIMALS.includes(x.class) && x.score > 0.4).sort((p, q) => q.bbox[2] * q.bbox[3] - p.bbox[2] * p.bbox[3])[0];
       if (o) r = await recognise(crop(c, o.bbox, 0.15));
     }
     if (!r) r = await recognise(c);
-    if (r) {
-      if ((account?.id || null) !== owner) throw new Error("Account changed");
-      const nw = !S.f.includes(r.id);
-      const before = currentJourney();
-      if (nw) {
-        try { await addDiscovery(r.id, thumb(c), owner); }
-        catch (e) {
-          busy = false;
-          const b = $("#busy"); if (b) b.style.display = "none";
-          modal("<p>Animal identified, but progress couldn't be saved. Check your connection and try again.</p>", "Got it");
-          return;
-        }
-      }
-      busy = false; bio(r.id, nw, false, nw ? before : null);
+    if(!active()) return;
+    if (!r) {
+      modal(`<div class="tip-mark">${atlasIcon("scan")}</div><h2>No clear match</h2>
+        <p>Try a photo with one animal in focus. Crop the image you already have rather than moving closer.</p>`, "Try again");
       return;
     }
-    modal("<h2>No match found</h2><p>Try another clear photo taken from a safe distance. Never move closer just to get a match.</p>", "Try again");
-  } catch (e) {
-    modal("<p>Something went wrong while identifying. Check your connection and try again.</p>", "Got it");
+    const nw=!S.f.includes(r.id);
+    const before=currentJourney();
+    if(nw) {
+      bz.querySelector("strong").textContent="Saving discovery";
+      try { await addDiscovery(r.id,thumb(c),owner); }
+      catch {
+        if(active()) modal("<p>Animal identified, but progress couldn't be saved. Check your connection and try again.</p>", "Got it");
+        return;
+      }
+    }
+    if(active()) bio(r.id,nw,false,nw?before:null);
+  } catch {
+    if(active()) modal("<h2>Scan interrupted</h2><p>Check your connection and try the photo again.</p>", "Got it");
+  } finally {
+    // A pending scan must not change a newly opened camera session.
+    if(bz.isConnected) {
+      busy=false;
+      bz.style.display="none";
+      bz.querySelector("strong").textContent="Identifying animal";
+      document.querySelectorAll(".atlas-controls button").forEach(btn=>btn.disabled=btn.id==="sh" && tooClose);
+    }
   }
-  busy = false; const b2 = $("#busy"); if (b2) b2.style.display = "none";
 }
 
 /* ---------- Start ---------- */

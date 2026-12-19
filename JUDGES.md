@@ -55,7 +55,7 @@ flowchart TD
 
 - **Before capture:** [app.js](app.js), functions `tick`, `check` and `setWarn`. A detected animal that appears too close can disable capture. Separate thresholds for triggering and clearing reduce flicker. This is an estimate, not a range sensor or a guarantee of safety. Do not approach wildlife to test it.
 - **After capture:** `shoot` and `classifyScores` use the custom model with a 0.70 threshold. MobileNet is a separate fallback if the custom model fails to load. Predictions are suggestions, not verified sightings. No field accuracy claim is made.
-- **Learning and privacy:** [journal.js](journal.js), `progressFor` and `storeBook`. XP rewards unique discoveries and learning, not proximity. One editable entry per species uses an optional broad area, not GPS. Account saves compare revisions to avoid silently overwriting a newer journal. Participation is self-reported, not verified by partner organisations.
+- **Learning and privacy:** [journal.js](journal.js), `progressFor` and `storeBook`. XP rewards unique discoveries and learning, not proximity. One editable entry per species uses an optional broad area, with optional on-device location suggestions, not stored coordinates. Account saves compare revisions to avoid silently overwriting a newer journal. Participation is self-reported, not verified by partner organisations.
 - **Storage:** [discoveries schema](supabase.sql) and [private journal schema](field-books.sql). The book holds entries, avatar choice, quiz flags and programme flags. See [setup instructions](README.md) for a separate Supabase installation. Generated illustrations are not evidence of a sighting.
 
 ## Repeatable technical check

@@ -1,5 +1,47 @@
-// Only coarse, player-chosen areas. Never infer the sighting from the device or photo.
 const areas = ["Liwa", "Madinat Zayed", "Ghayathi", "Ruwais", "Al Mirfa", "Al Sila", "Dalma Island", "Sir Bani Yas Island", "Other Al Dhafra coast", "Other Al Dhafra desert", "Offshore waters", "Outside Al Dhafra"];
+// Approximate town centres, not boundaries or wildlife coordinates.
+const centres=[
+  ["Liwa",23.14,53.79],["Madinat Zayed",23.65,53.71],["Ghayathi",23.84,52.81],
+  ["Ruwais",24.11,52.73],["Al Mirfa",24.09,53.49],["Al Sila",24.06,51.77],
+  ["Dalma Island",24.48,52.31],["Sir Bani Yas Island",24.33,52.60],
+  ["Ras Al Khaimah, UAE",25.79,55.94],["Abu Dhabi, UAE",24.45,54.38],
+  ["Dubai, UAE",25.2,55.27],["Sharjah, UAE",25.35,55.4],["Ajman, UAE",25.4,55.51],
+  ["Al Ain, UAE",24.21,55.75],["Fujairah, UAE",25.13,56.33],
+  ["Umm Al Quwain, UAE",25.56,55.55],["George Town, Penang, Malaysia",5.41,100.33]
+];
+for(const [name] of centres) if(!areas.includes(name)) areas.push(name);
+function nearbyArea({latitude,longitude,accuracy}) {
+  if(!Number.isFinite(accuracy)||accuracy>5000)return "";
+  let nearest="", limit=18;
+  for(const [name,lat,lon] of centres){
+    const km=111*Math.hypot(latitude-lat,(longitude-lon)*Math.cos(lat*Math.PI/180));
+    if(km+accuracy/1000<limit){limit=km;nearest=name;}
+  }
+  return nearest;
+}
+function locateCapture(){
+  return new Promise(resolve=>{
+    try{
+      navigator.geolocation.getCurrentPosition(
+        pos=>resolve(nearbyArea(pos.coords)),
+        ()=>resolve(""),{maximumAge:0,timeout:9000,enableHighAccuracy:false});
+    }catch{resolve("");}
+  });
+}
+function showPlace(request){
+  const status=$("#place-status"), area=$("#area"), form=area.form;
+  area.value="";
+  form.dataset.taken=request.date;
+  let changed=false;
+  const override=()=>{changed=true;status.textContent=area.value||"Not recorded";};
+  area.addEventListener("change",override);
+  form.addEventListener("submit",override);
+  request.place.then(name=>{
+    if(!status.isConnected||changed)return;
+    area.value=name||"";
+    status.textContent=name?"Near "+name:"No automatic match. Choose an area below.";
+  });
+}
 let book = {}, revision = 0, bookReady = true, writing = false;
 const guestBook = "dhafra:guest-book";
 function guestNotes() {
@@ -40,12 +82,13 @@ async function storeBook(next) {
     throw Error("Not saved. Copy any text, check your connection and reload to get the latest changes.");
   } finally { writing = false; }
 }
-function fieldEntry(a) {
+function fieldEntry(a, capture) {
   const area = book[a.id]?.area;
   return `<form class="field-entry" onsubmit="saveEntry(event,'${a.id}')">
+    ${capture?`<div class="sighting">${atlasIcon("pin")}<div><small>Photographed &middot; ${esc(capture.date)}</small><strong id="place-status" role="status">Finding nearby area...</strong></div></div>`:""}
     <label for="area">${atlasIcon('pin')} Where did you see it?</label>
     <select id="area" name="area"><option value="">Not recorded</option>${areas.map(x=>`<option ${x===area?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <small>Optional. Choose a general area, not an exact wildlife location.</small>
+    <small>Check the area before saving. Saving replaces this species’ previous entry.</small>
     <label for="note">Field journal</label>
     <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(book[a.id]?.note || "")}</textarea>
     <small>Leave out exact locations and personal details.</small>
@@ -61,7 +104,7 @@ async function saveEntry(event,id) {
   out.textContent="Savingâ€¦";
   try {
     const before=currentJourney();
-    const entry={area,note:values.get("note").trim(),edited:new Date().toISOString()};
+    const entry={taken:form.dataset?.taken||book[id]?.taken||"",area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
     if(form.isConnected) celebrate(before);
     out.textContent=account?"Saved to your account":"Saved on this device";
@@ -107,7 +150,7 @@ function fieldPassport(entries) {
   const sheets=entries.map(a=>{
     const e=book[a.id], visible=S.f.includes(a.id);
     return `<article class="folio" hidden>
-      <div class="folio-top"><time>Edited ${esc(String(e.edited||"").slice(0,10))}</time>
+      <div class="folio-top"><time>${e.taken?"Photographed "+esc(e.taken):"Edited "+esc(String(e.edited||"").slice(0,10))}</time>
       ${visible?`<span class="seal">${atlasIcon(a.h[0][1].toLowerCase())}${esc(a.h[0][1])}</span>`:""}</div>
       ${visible?`<button class="species-link" onclick="bio('${a.id}',false,true)">${orb(a)}<span>${esc(a.n)}<em>${esc(a.s||"")}</em></span></button>`:"Archived entry"}
       <div class="folio-place">${atlasIcon("pin")} ${esc(e.area||"Area not recorded")}</div>

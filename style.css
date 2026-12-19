@@ -462,3 +462,24 @@ button:disabled{cursor:not-allowed}
 .dusk i:nth-child(3){left:auto;right:-42%}
 .dusk .animal-mark{transform:scaleX(-1)}
 .atlas-cell:hover .dusk .animal-mark{transform:scale(-1.09,1.09)}
+
+/* Live viewfinder */
+.atlas-view .finder{inset:22% max(14%,calc(50% - 245px));filter:drop-shadow(0 1px 3px #0008)}
+.finder span{border-color:#fff4d7}
+.finder.tracking span{border-color:#ffda87;border-width:3px;width:18px;height:18px}
+.finder:not(.tracking)::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);background:linear-gradient(#fff9 0 0) center/1px 100% no-repeat,linear-gradient(#fff9 0 0) center/100% 1px no-repeat}
+.atlas-view .camera-indicator{padding:8px 12px;background:#10201ce8;border-radius:20px;font-size:12px}
+.atlas-view .atlas-rule{width:max-content;border-radius:22px}
+.atlas-view .warn.on{background:#391913ce;overflow:auto}
+.warn .atlas-icon,.tip-mark .atlas-icon{width:36px;height:36px;color:#ffca95}
+.tip-mark .atlas-icon{color:var(--conserve)}
+.warn div{max-width:330px}
+.warn small{display:block;font-size:13px;color:#ffded3;margin-top:14px}
+.atlas-view:has(.warn.on) :is(.finder,.camera-indicator,.atlas-rule){visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .finder{transition:inset .32s cubic-bezier(.22,1,.36,1)}
+ .atlas-view[data-state=live] .finder{animation:focus-in .48s ease-out}
+ @keyframes focus-in{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+ .warn.on{animation:atlas-read .18s ease-out}
+}
+

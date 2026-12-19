@@ -373,14 +373,14 @@ function authHTML(signup) {
 
 /* ---------- Camera interface ---------- */
 function photoTips() {
-  modal('<div class="atlas-clue-art">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
+  modal('<div class="tip-mark">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
     esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>', 'Got it');
 }
 function exploreHTML() {
   return '<div class="explore-shell">' +
     '<div class="view atlas-view" data-state="starting"><video id="vid" autoplay playsinline muted></video>' +
     '<div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>' +
-    '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>Flash off · Keep your distance</span></button>' +
+    '<button type="button" class="rule atlas-rule" onclick="photoTips()">' + atlasIcon("flashoff") + '<span>No flash · Keep your distance</span></button>' +
     '<div class="msg" id="cm">Waiting for camera access…</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
     '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div>' +
     '<span class="camera-indicator" id="cam-status" role="status">Starting camera</span></div>' +
@@ -478,7 +478,7 @@ function discoveryRibbon(before) {
   const wins=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t).map(([name])=>name);
   if(level>before.level) wins.unshift("Level "+level+" reached");
   return `<div class="discovery-ribbon" role="status">${atlasIcon("shield")}
-    <strong>+${xp-before.xp} XP</strong><span>${wins.length?wins.join(' � '):S.f.length+' of '+A.length+' species found'}</span></div>`;
+    <strong>+${xp-before.xp} XP</strong><span>${wins.length?wins.join(' · '):S.f.length+' of '+A.length+' species found'}</span></div>`;
 }
 function bio(id, nw, fromProfile=false, before=null) {
   if (activeModalClose) activeModalClose(false);
@@ -601,6 +601,27 @@ async function recognise(src) {
 }
 
 /* ---------- Camera ---------- */
+// Camera pixels are cropped by object-fit: cover. Project the detector box
+// into the visible frame before drawing brackets, including after rotation.
+function frameSubject(v) {
+  const frame=$(".finder"), view=$(".atlas-view"), status=$("#cam-status");
+  if (!frame || view.dataset.state!=="live" || !v.videoWidth) return;
+  const w=v.clientWidth, h=v.clientHeight;
+  let bounds=null;
+  if(box && w && h) {
+    const scale=Math.max(w/v.videoWidth,h/v.videoHeight);
+    const left=box[0]*scale+(w-v.videoWidth*scale)/2;
+    const top=box[1]*scale+(h-v.videoHeight*scale)/2;
+    const x=Math.max(8,left-10), y=Math.max(8,top-10);
+    const right=Math.min(w-8,left+box[2]*scale+10);
+    const bottom=Math.min(h-8,top+box[3]*scale+10);
+    if(right-x>38 && bottom-y>38) bounds=[y,w-right,h-bottom,x];
+  }
+  frame.style.inset=bounds?bounds.map(n=>n+"px").join(" "):"";
+  frame.classList.toggle("tracking",!!bounds);
+  const label=bounds?"Possible animal in view":"Camera ready";
+  if(status.textContent!==label) status.textContent=label;
+}
 function startCam() {
   const video = $("#vid");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -625,7 +646,7 @@ function startCam() {
 function stopCam() {
   clearTimeout(timer); timer = null;
   if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
-  tooClose = false; farCount = 0; box = null; guessed = null;
+  busy = false; tooClose = false; farCount = 0; box = null; guessed = null;
 }
 function torch(on) { if (!stream) return; const t = stream.getVideoTracks()[0]; try { t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); } catch (e) {} }
 function toggleFlash() {
@@ -658,12 +679,14 @@ async function tick() {
   try {
     if (v && v.videoWidth) {
       const r = await det.detect(v);
+      if ($("#vid")!==v || !stream) return;
       const a = r.filter(o => COCO_ANIMALS.includes(o.class) && o.score > 0.5).sort((p, q) => q.bbox[2] * q.bbox[3] - p.bbox[2] * p.bbox[3])[0];
       box = a ? a.bbox : null;
+      frameSubject(v);
       await check(v);
     }
   } catch (e) {}
-  if (stream) timer = setTimeout(tick, CFG.tickMs);
+  if (stream && $("#vid")===v) timer = setTimeout(tick, CFG.tickMs);
 }
 async function check(v) {
   const now = Date.now();
@@ -671,6 +694,7 @@ async function check(v) {
   lastSeen = now;
   let g = null;
   try { g = await recognise(crop(v, box, 0.15)); } catch (e) {}
+  if ($("#vid")!==v || !stream || !box) return;
   guessed = g ? byId(g.id) : null;
   const size = guessed ? guessed.size : CFG.defSize, safe = guessed ? guessed.safe : CFG.defSafe;
   // pinhole camera estimate: distance = real size x focal length (pixels) / size in pixels
@@ -686,7 +710,11 @@ function setWarn(on, safe, est) {
   if (on) {
     if (!tooClose && navigator.vibrate) navigator.vibrate(200);
     tooClose = true; farCount = 0;
-    w.innerHTML = "<div><b>You’re too close</b><span>Estimated distance: " + (est < 1 ? "under 1" : Math.round(est)) + " m away. Move back to at least " + safe + " m to protect the animal.</span></div>";
+    const distance=est<1?"under 1":Math.round(est);
+    const warning=`<div>${atlasIcon("shield")}<b>Give it more space</b>
+      <span>Estimated distance: ${distance} m. Move back to at least ${safe} m.</span>
+      <small>Capture paused · Distances are approximate</small></div>`;
+    if(w.innerHTML!==warning) w.innerHTML=warning;
     w.classList.add("on");
   } else { tooClose = false; farCount = 0; w.classList.remove("on"); w.innerHTML = ""; }
   const s = $("#sh"); if (s) { s.classList.toggle("off", on); s.disabled = on; }

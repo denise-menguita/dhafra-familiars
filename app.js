@@ -330,27 +330,43 @@ function atlasBrand(back) {
     '<span class="entry-logo">' + PAW + '</span><span>Dhafra Familiars</span></div>';
 }
 function welcomeHTML() {
-  return '<section class="entry-screen welcome-entry">' + atlasBrand(false) +
-    '<div class="entry-intro"><h1>Explore Al Dhafra.<br>Protect its wildlife.</h1>' +
-    '<p>Discover animals, learn their stories and build your own wildlife collection without disturbing the places they call home.</p></div>' +
-    '<div class="atlas-cover"><div class="cover-caption"><span>Wildlife field guide</span><strong>' + A.length + ' species</strong></div>' +
-    '<div class="cover-habitats">' +
-    '<div class="cover-habitat cover-desert">' + speciesCardIcon('arabian_oryx') + '<span>' + atlasIcon('desert') + 'Desert</span></div>' +
-    '<div class="cover-habitat cover-coast">' + speciesCardIcon('greater_flamingo') + '<span>' + atlasIcon('coast') + 'Coast</span></div>' +
-    '<div class="cover-habitat cover-sea">' + speciesCardIcon('dugong') + '<span>' + atlasIcon('sea') + 'Sea</span></div>' +
-    '</div></div>' +
-    '<div class="entry-actions"><button class="btn" onclick="show(\'guest\')">Start exploring</button>' +
-    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button>' +
-    '<p class="entry-switch">Already have an account? <button class="lnk" onclick="show(\'login\')">Sign in</button></p></div></section>';
+  return `<section class="welcome-entry entry-screen">
+    <div class="welcome-copy">
+      ${atlasBrand(false)}
+      <div class="entry-intro">
+        <h1>Discover the wild.<br><em>Leave it wild.</em></h1>
+        <p>Meet the animals of Al Dhafra. Collect ${A.length} species, keep a field journal and learn how to protect the places they call home.</p>
+      </div>
+      <div class="entry-actions">
+        <button class="btn welcome-start" onclick="show('guest')">Start exploring ${atlasIcon('back',true)}</button>
+        <button class="entry-secondary" onclick="show('signup')">Create an account</button>
+        <p class="entry-switch">Already a member? <button class="lnk" onclick="show('login')">Sign in</button></p>
+      </div>
+    </div>
+    <figure class="welcome-wild">
+      <img src="assets/dhafra-cover.jpg" alt="" width="1200" height="800" onerror="this.hidden=true">
+      <figcaption><span>Arabian oryx &middot; Illustration</span><span>${atlasIcon('pin',true)} Al Dhafra, UAE</span></figcaption>
+    </figure>
+  </section>`;
 }
 function guestHTML() {
-  return '<section class="entry-screen guest-entry">' + atlasBrand(true) +
-    '<div class="guest-content"><div class="guest-mark">' + atlasIcon('book') + '</div><h1>Explore as a guest?</h1>' +
-    '<p>You can discover animals without creating an account. Your guest collection stays on this device.</p>' +
-    '<div class="guest-note">' + atlasIcon('info') + '<p>Create an account to sync your discoveries across devices. Guest progress does not transfer automatically.</p></div></div>' +
-    '<div class="entry-actions">' + privacyConsentHTML("guest-privacy-consent", "I have read and agree to the") +
-    '<button class="btn" id="guest-continue" disabled onclick="show(\'explore\')">Continue as guest</button>' +
-    '<button class="entry-secondary" onclick="show(\'signup\')">Create an account</button></div></section>';
+  return `<section class="entry-screen guest-entry">${atlasBrand(true)}
+    <div class="guest-content"><h1>Your first expedition</h1>
+      <p>Go at your own pace. Every discovery is a chance to learn.</p>
+      <div class="expedition-steps">
+        ${[
+          ['camera','Observe','Take a photo or upload one. Stay back and keep the flash off.'],
+          ['book','Discover','Unlock animal profiles and local conservation advice.'],
+          ['leaf','Protect','Record your observations and earn badges for learning.']
+        ].map(([icon,title,body])=>`<div><span>${atlasIcon(icon)}</span><section><h2>${title}</h2><p>${body}</p></section></div>`).join('')}
+      </div>
+      <div class="guest-note">${atlasIcon('info')}<p><b>Exploring as a guest</b><br>Your progress stays on this device and will not transfer automatically to an account.</p></div>
+    </div>
+    <div class="entry-actions">${privacyConsentHTML("guest-privacy-consent","I have read and agree to the")}
+      <button class="btn" id="guest-continue" disabled onclick="show('explore')">Continue as guest</button>
+      <button class="entry-secondary" onclick="show('signup')">Create an account</button>
+    </div>
+  </section>`;
 }
 function authHTML(signup) {
   return '<section class="entry-screen auth-entry">' + atlasBrand(true) +

@@ -1,0 +1,36 @@
+{
+  "modelName": "dhafra-familiars-22",
+  "labels": [
+    "arabian_oryx",
+    "arabian_sand_gazelle",
+    "sand_cat",
+    "ruppells_fox",
+    "arabian_red_fox",
+    "indian_crested_porcupine",
+    "egyptian_spiny_tailed_lizard",
+    "desert_monitor",
+    "asian_houbara_bustard",
+    "sooty_falcon",
+    "greater_flamingo",
+    "osprey",
+    "socotra_cormorant",
+    "desert_eagle_owl",
+    "peregrine_falcon",
+    "dugong",
+    "indian_ocean_humpback_dolphin",
+    "indo_pacific_bottlenose_dolphin",
+    "hawksbill_turtle",
+    "green_turtle",
+    "fish",
+    "other"
+  ],
+  "imageSize": 224,
+  "inputRange": [
+    -1,
+    1
+  ],
+  "negativeLabels": [
+    "fish",
+    "other"
+  ]
+}

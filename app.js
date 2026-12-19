@@ -644,10 +644,26 @@ function loadModels() {
   if (modelsP) return modelsP;
   modelsP = (async () => {
     det = await cocoSsd.load({ base: "lite_mobilenet_v2" });
-    try { // your own trained species model (see model/README.md)
-      tm = await tf.loadLayersModel("model/model.json");
-      tmLabels = (await (await fetch("model/metadata.json")).json()).labels;
-    } catch (e) { tm = null; }
+    // Prefer the 22-class Keras model; retain the previous model as a fallback.
+    for (const dir of ["model-v2", "model"]) {
+      let candidate = null;
+      try {
+        const response = await fetch(dir + "/metadata.json");
+        if (!response.ok) throw new Error("Metadata unavailable: " + dir);
+        const meta = await response.json();
+        candidate = await tf.loadLayersModel(dir + "/model.json");
+        if (!Array.isArray(meta.labels) || candidate.outputs.length !== 1 ||
+            candidate.outputs[0].shape.slice(-1)[0] !== meta.labels.length ||
+            candidate.inputs[0].shape.slice(1).join(",") !== "224,224,3")
+          throw new Error("Invalid model shape or labels: " + dir);
+        tm = candidate;
+        tmLabels = meta.labels;
+        break;
+      } catch (e) {
+        if (candidate) candidate.dispose();
+        console.warn("Species model unavailable:", dir, e);
+      }
+    }
     if (!tm) mob = await mobilenet.load({ version: 2, alpha: 1.0 });
   })();
   modelsP.catch(() => { modelsP = null; });
@@ -846,7 +862,7 @@ async function shoot(c, upload) {
     await loadModels();
     if(!active()) return;
     let r = null;
-    if (upload && det) { // uploaded photos: find the animal first, then crop to it for a better match
+    if (upload && det && !tm) { // Only the generic fallback needs a detector crop. The trained classifier expects the full photo.
       const o = (await det.detect(c)).filter(x => COCO_ANIMALS.includes(x.class) && x.score > 0.4).sort((p, q) => q.bbox[2] * q.bbox[3] - p.bbox[2] * p.bbox[3])[0];
       if (o) r = await recognise(crop(c, o.bbox, 0.15));
     }
@@ -914,3 +930,4 @@ fetch("animals.json").then(r => {
   }
   show("welcome");
 }).catch(() => { $("#scr").innerHTML = '<div class="c ctr"><p>Couldn&#39;t load animals.json. Serve this folder over HTTP (or GitHub Pages) instead of opening the file directly.</p></div>'; });
+

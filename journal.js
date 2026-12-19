@@ -71,10 +71,23 @@ function profileHTML() {
   const avatar=found.find(a=>a.id===book.avatar);
   const entries=A.filter(a=>book[a.id]?.note || book[a.id]?.area)
     .sort((a,b)=>String(book[b.id].edited).localeCompare(String(book[a.id].edited)));
+  const {xp,level,quests}=progressFor(found);
+  const face=a=>a?orb(a):atlasIcon("paw");
   return `<article class="passport">
-    <header><span class="portrait" aria-hidden="true">${avatar?avatar.e:atlasIcon('paw')}</span>
-    <div><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></div></header>
-    ${found.length?`<label class="avatar-choice">Profile animal<select onchange="changeAvatar(this)" ${bookReady?'':'disabled'}><option value="">Paw print</option>${found.map(a=>`<option value="${a.id}" ${avatar===a?'selected':''}>${esc(a.n)}</option>`).join('')}</select></label>`:'<p>Discover an animal to choose it as your profile picture.</p>'}
+    <header><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></header>
+    <section class="ranger">
+      <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="identity">
+        <button class="portrait" id="portrait" aria-label="Choose profile animal: ${avatar?esc(avatar.n):'Paw print'}" aria-expanded="false" aria-controls="portraits" onclick="togglePicker(this)">${face(avatar)}<span>+</span></button>
+        <div><small>Al Dhafra</small><h2>Level ${level}</h2></div>
+      </div>
+      <div class="meter"><strong>${xp} XP</strong><span>${level===10?'Highest level':(25-xp%25)+' XP to level '+(level+1)}</span></div>
+      <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
+    </section>
+    <section id="portraits" hidden><h2>Choose your animal</h2>
+      ${found.length?`<div class="faces">${[null,...found].map(a=>`<button value="${a?.id||''}" aria-pressed="${(avatar||null)===a}" onclick="changeAvatar(this)" ${bookReady?'':'disabled'}>${face(a)}${a?esc(a.n):'Paw print'}</button>`).join('')}</div>`:'<p>Discover your first animal to unlock its portrait.</p>'}
+    </section>
+    <div class="totals">${[[found.length,'Species'],[entries.length,'Notes'],[quests.filter(([,n,t])=>n>=t).length,'Badges']].map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join('')}</div>
     <output id="profile-status" role="status">${bookReady?'':'Journal unavailable. Check the database setup and reload.'}</output>
     <section class="log"><h2>Field notes <span>${entries.length}</span></h2>
     ${entries.map(a=>{
@@ -87,14 +100,20 @@ function profileHTML() {
     ${journey(found)}
   </article>`;
 }
+function togglePicker(button) {
+  const panel=$("#portraits");
+  panel.hidden=!panel.hidden;
+  button.setAttribute("aria-expanded",String(!panel.hidden));
+  if(!panel.hidden) panel.querySelector("button[aria-pressed=true]")?.focus();
+}
 async function changeAvatar(select) {
   if(select.value && !S.f.includes(select.value)) return;
   select.disabled=true;
   try {
     await storeBook({...book,avatar:select.value});
-    if(select.isConnected) show("profile");
+    if(select.isConnected) { show("profile"); $("#portrait").focus(); }
   } catch(e) {
-    select.value=book.avatar||"";
+
     select.disabled=false;
     if(select.isConnected) $("#profile-status").textContent=e.message;
   }
@@ -127,11 +146,8 @@ function progressFor(found) {
   return {xp,level:Math.min(10,1+Math.floor(xp/25)),quests};
 }
 function journey(found) {
-  const {xp,level,quests}=progressFor(found);
+  const {quests}=progressFor(found);
   return `<section class="journey">
-    <div class="rank"><div><h2>Level ${level} <small>/ 10</small></h2><span>${xp} XP</span></div>
-    <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
-    <p>${level===10?'Highest level reached':(25-xp%25)+' XP to level '+(level+1)}</p></div>
     <h2>Quests</h2><p>10 XP per species and 10 per completed quest</p>
     ${quests.map(([name,n,target])=>`<div class="quest ${n>=target?'earned':''}"><span>${name}</span><strong>${n>=target?'Complete':n+' / '+target}</strong></div>`).join('')}
     ${lessons.map(([q,answers,correct,why],i)=>`<details><summary>${esc(q)}</summary>

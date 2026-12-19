@@ -66,6 +66,10 @@ async function saveEntry(event,id) {
   } catch(e) { out.textContent=e.message; }
   finally { btn.disabled=false; }
 }
+function journalPage(index) {
+  document.querySelectorAll(".book-switch button").forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===index)));
+  document.querySelectorAll(".book-page").forEach((panel,i)=>panel.hidden=i!==index);
+}
 function profileHTML() {
   const found=A.filter(a=>S.f.includes(a.id));
   const avatar=found.find(a=>a.id===book.avatar);
@@ -89,11 +93,13 @@ function profileHTML() {
     </section>
     <div class="totals">${[[found.length,'Species'],[entries.length,'Notes'],[quests.filter(([,n,t])=>n>=t).length,'Badges']].map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join('')}</div>
     <output id="profile-status" role="status">${bookReady?'':'Journal unavailable. Check the database setup and reload.'}</output>
-    <section class="log"><h2>Field notes <span>${entries.length}</span></h2>
+    <div class="book-switch" role="group" aria-label="Field journal sections">
+    ${["Notes","Quests","Volunteer"].map((label,i)=>`<button aria-pressed="${!i}" onclick="journalPage(${i})">${atlasIcon(["book","shield","leaf"][i])}${label}</button>`).join('')}</div>
+    <section class="log book-page"><h2>Field notes</h2>
     ${entries.map(a=>{
       const e=book[a.id], unlocked=S.f.includes(a.id);
-      return `<div class="log-line"><div>${unlocked?`<button onclick="bio('${a.id}',false,true)">${esc(a.n)} ${atlasIcon('back')}</button>`:'Archived entry'}
-        <small>${esc(e.area||'Area not recorded')} · Edited ${esc(String(e.edited||'').slice(0,10))}</small></div>
+      return `<div class="log-line"><div class="observation">${unlocked?orb(a):atlasIcon("lock")}<div>${unlocked?`<button onclick="bio('${a.id}',false,true)">${esc(a.n)} ${atlasIcon('back')}</button>`:'Archived entry'}
+        <small>${atlasIcon("pin")}${esc(e.area||'Area not recorded')} · Edited ${esc(String(e.edited||'').slice(0,10))}</small></div></div>
         <p>${esc(e.note||'')}</p><button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></div>`;
     }).join('') || '<p>Open a discovered animal in Familiars to record your first observation.</p>'}
     <button class="browse" onclick="show('dex')">Browse Familiars</button></section>
@@ -147,11 +153,17 @@ function progressFor(found) {
 }
 function journey(found) {
   const {quests}=progressFor(found);
-  return `<section class="journey">
-    <h2>Quests</h2><p>10 XP per species and 10 per completed quest</p>
-    ${quests.map(([name,n,target])=>`<div class="quest ${n>=target?'earned':''}"><span>${name}</span><strong>${n>=target?'Complete':n+' / '+target}</strong></div>`).join('')}
-    ${lessons.map(([q,answers,correct,why],i)=>`<details><summary>${esc(q)}</summary>
+  const tasks=["Discover one species","Write about three species","Discover three habitats","Answer all three questions"];
+  return `<section class="journey book-page" hidden>
+    <h2>Field badges</h2><p>Earn 10 XP per species and 10 XP per badge.</p>
+    <div class="stamps">${quests.map(([name,n,target],i)=>`<div class="stamp ${n>=target?'earned':''}">
+      <span>${atlasIcon(["scan","book","desert","shield"][i])}</span>
+      <div><b>${name}</b><small>${tasks[i]}</small></div>
+      <strong>${n>=target?'Earned':n+' / '+target}</strong></div>`).join('')}</div>
+    <h2>Wildlife quiz</h2>
+    ${lessons.map(([q,answers,correct,why],i)=>`<details id="lesson${i}"><summary>${esc(q)}</summary>
       ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
+  </section><section class="journey book-page" hidden>
     <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
     ${programmes.map(([title,url],i)=>`<div class="programme"><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>
     <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></div>`).join('')}
@@ -165,6 +177,13 @@ async function updateJourney(control,key,value) {
     if(!control.isConnected) return;
     const offset=$("#scr").scrollTop;
     show("profile");
+    const lesson=key.startsWith("lesson");
+    journalPage(lesson?1:2);
+    if(lesson) {
+      const panel=$("#"+key);
+      panel.open=true;
+      panel.querySelector("summary").focus({preventScroll:true});
+    } else document.querySelectorAll(".programme input")[Number(key.slice(-1))].focus({preventScroll:true});
     $("#scr").scrollTop=offset;
     const level=progressFor(A.filter(a=>S.f.includes(a.id))).level;
     if(level>before) modal('<h2>Level '+level+' reached</h2><p>Your field guide is growing.</p>',"Continue");

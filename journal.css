@@ -12,21 +12,20 @@
 .passport header p,.log small,.passport output,.log h2 span{font:500 14px/1.5 Nunito,sans-serif;color:var(--mut)}
 .passport output:empty{display:none}
 .log{min-width:0;display:grid;gap:16px}
-.log-line{border-top:1px solid var(--line);padding-top:12px;min-width:0}
 .log-line p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}
 .passport button{background:none;color:var(--acc);border:0;font:inherit;font-weight:700;cursor:pointer;padding:0;min-height:44px;text-align:left}
 .log-line div button{display:flex;align-items:center;gap:8px}
-.log-line svg{width:18px;transform:rotate(180deg)}
+.log-line button svg{width:18px;transform:rotate(180deg)}
 .log-line .erase{font-size:13px;color:var(--danger)}
 #nav button{min-width:0;padding:8px 4px}
 @media(max-width:440px){#nav button{flex-direction:column;gap:4px;font-size:12px}}
 .entry-screen{min-height:min-content;justify-content:safe center}
 .journey{display:grid;gap:8px;min-width:0}
 .journey h2{margin-top:20px}
- .quest,.programme{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.programme{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .journey p{font-size:14px}
-.quest,.programme,.journey details{border-bottom:1px solid var(--line);padding:8px 0}
-.quest strong{font-size:14px;font-variant-numeric:tabular-nums}
+.programme,.journey details{border-bottom:1px solid var(--line);padding:8px 0}
+.stamp strong{font-size:14px;font-variant-numeric:tabular-nums}
 .earned strong{color:var(--conserve)}
 .journey summary,.programme label,.programme a{cursor:pointer;min-height:44px;line-height:1.5;padding:10px 0}
 .programme input{accent-color:var(--acc);width:18px;height:18px;vertical-align:middle}
@@ -68,4 +67,29 @@
 .totals span{flex:1}
 .totals span+span{border-left:1px solid var(--line)}
 .totals b{font:24px Georgia;color:var(--ink);display:block}
+
+
+.book-switch{display:flex;border-bottom:1px solid var(--line)}
+.book-switch button{display:flex;flex:1;gap:6px;align-items:center;justify-content:center;font-size:14px;color:var(--mut);border-bottom:3px solid transparent}
+.book-switch button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.book-switch svg{width:18px}
+.book-page[hidden]{display:none}
+.book-page h2:first-child{margin:0}
+.stamps{display:grid;gap:10px;margin-top:8px}
+.stamp,.observation{display:flex;align-items:center;gap:12px}
+.stamp{padding:12px 0;border-bottom:1px solid var(--line)}
+.stamp>span{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;outline:1px dashed var(--mut);outline-offset:-4px;background:var(--card);color:var(--mut)}
+.stamp.earned>span{background:#f1cc81;color:#46371b;outline:1px solid #896329;box-shadow:0 0 0 2px #896329;transform:rotate(-9deg)}
+.stamp svg{width:24px}
+.stamp small{display:block;color:var(--mut);margin-top:3px}
+.stamp strong{margin-left:auto;white-space:nowrap}
+.log-line{border-radius:16px;background:var(--card);padding:16px 16px 4px;min-width:0;border:1px solid var(--line)}
+.observation .orb{width:52px;height:52px;flex:none;overflow:hidden}
+.observation small{display:block}
+.observation small svg{width:15px;vertical-align:middle;margin-right:4px}
+.observation button svg{flex:none}
+.observation>svg{width:24px}
+.log-line p{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:14px;line-height:1.6}
+.log-line p:empty{display:none}
+@media(max-width:365px){.book-switch svg{display:none}.stamp{gap:8px}.stamp strong{font-size:12px}.observation .orb{width:40px;height:40px}.identity{gap:10px}.identity h2{font-size:26px}}
 

@@ -61,3 +61,22 @@ flowchart TD
 ## Repeatable technical check
 
 Run `node smoke.cjs` from the repository root. [The test](smoke.cjs) uses synthetic score vectors, simulated storage and mock accounts. It checks label handling, 20 profile views, journal escaping, progression and stale writes. It does not run inference, validate live database permissions or measure recognition accuracy.
+
+## Check the submitted build
+
+From a fresh checkout, run these commands in order. Neither test writes to Supabase.
+
+```sh
+node preflight.cjs
+node smoke.cjs
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+[Preflight](preflight.cjs) checks local files and evidence links, not external services. Smoke tests use synthetic predictions just below, at and above the configured threshold. Passing them does not measure accuracy on photos.
+
+For a static deployment, publish the repository root over HTTPS with the assets and model folders intact. Before sharing the URL:
+
+- Open the URL in a private window. Confirm the cover loads and the guest flow opens without a developer session.
+- Deny camera access and try Upload. On a phone, also allow camera access and confirm leaving Explore releases the camera.
+- Check that the model weights load in the browser network panel. A working quiz alone does not prove that inference loaded.
+- Open the submitted repository link while signed out. Confirm this guide and its three screenshots are visible on the submitted branch.

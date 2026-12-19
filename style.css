@@ -171,8 +171,6 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 .specimen-image{position:relative;aspect-ratio:16/10;min-height:184px;overflow:hidden;margin:0 12px;border-radius:8px;background:#e5d8be;display:grid;place-items:center}
 .specimen-image.habitat-sea,.specimen-image.habitat-coast{background:#a6bfc5}
 .specimen-image img{width:100%;height:100%;object-fit:cover;image-rendering:auto}
-.specimen-no-photo,.atlas-no-photo{display:grid;place-items:center;gap:12px;color:#38483f;text-align:center;font-size:13px;padding:20px}
-.atlas-no-photo .atlas-icon{width:52px;height:52px;stroke-width:1.1}
 .specimen-new{position:absolute;top:12px;left:12px;background:#f7f1df;color:#292b24;font-size:12px;font-weight:700;padding:5px 10px;border-radius:6px}
 .specimen-traits{display:grid;grid-template-columns:minmax(96px,.75fr) minmax(0,1.5fr);gap:16px;padding:20px}
 .specimen-traits h3{font-size:12px;color:var(--mut);font-weight:600;margin:0 0 8px}
@@ -224,12 +222,9 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 .atlas-dex-empty{padding:32px 16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--mut)}
 .atlas-dex-empty p{font-size:14px;margin-top:8px}
 @media(hover:hover) and (pointer:fine){.atlas-cell:hover{border-color:var(--acc);background:color-mix(in srgb,var(--card) 85%,var(--bg))}}
-@media(min-width:570px){.atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.atlas-card-art{aspect-ratio:5/4}.atlas-collection{gap:24px}}
-@media(min-width:780px){.atlas-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.atlas-card-glyph .atlas-icon{width:60px;height:60px}.atlas-collection{padding:32px 40px}.atlas-filters{max-width:460px}}
-@media(max-width:350px){.atlas-grid{gap:8px}.atlas-cell{padding:6px}.atlas-cell-name{font-size:12px}.atlas-result-line{flex-direction:column;align-items:flex-start}}
+@media(min-width:570px){.atlas-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.atlas-collection{gap:24px}}
+@media(max-width:350px){.atlas-grid{gap:8px}.atlas-result-line{flex-direction:column;align-items:flex-start}}
 
-/* Preserve the original species-specific marks while the artwork is pending. */
-@media(min-width:780px){.atlas-card-glyph .animal-mark{font-size:58px}}
 /* The camera is a field observation instrument, not a decorative splash screen. */
 #app[data-screen=explore]{max-width:580px}
 .explore-shell{display:flex;flex-direction:column;flex:1;min-height:0;padding:16px 16px 0;gap:12px}
@@ -266,8 +261,6 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 .atlas-view .warn.on{background:rgba(82,21,19,.94);padding:24px;z-index:4}
 .atlas-view .warn b{font-family:Georgia,'Times New Roman',serif;font-weight:400;font-size:27px}
 .atlas-view .warn span{font-weight:500;font-size:15px}
-.specimen-reveal .specimen-image{animation:specimen-develop 300ms cubic-bezier(.22,1,.36,1) both}
-@keyframes specimen-develop{from{opacity:.55;transform:scale(.985)}to{opacity:1;transform:scale(1)}}
 @media(hover:hover) and (pointer:fine){.camera-action:hover{background:var(--card);color:var(--ink)}}
 @media(min-width:580px){.explore-shell{padding:20px 24px 0}}
 @media(max-width:350px){.explore-shell{padding:12px 12px 0}.explore-head{flex-wrap:wrap}.camera-indicator{padding:0}.atlas-view{min-height:240px}}
@@ -333,13 +326,12 @@ nav button{display:flex;align-items:center;justify-content:center;gap:8px;min-he
 nav button .atlas-icon{width:19px;height:19px;flex:none}
 nav button.on{background:color-mix(in srgb,var(--acc) 14%,var(--card))}
 nav button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-.atlas-collection-count,.atlas-number,.atlas-cell-meta,.progress-label,.atlas-tier-head span{font-variant-numeric:tabular-nums}
+.atlas-collection-count,.atlas-number,.progress-label,.atlas-tier-head span{font-variant-numeric:tabular-nums}
 .atlas-auth .err[data-kind=status],.atlas-auth .err[data-kind=notice]{color:var(--mut)}
 .atlas-auth .err[data-kind=notice]{padding:8px 12px;background:var(--bg);border-radius:8px}
 .md{padding:16px;overscroll-behavior:contain}
 .mc{max-height:calc(100dvh - 32px);overflow:auto;align-items:flex-start;text-align:left;gap:16px;padding:20px;border-radius:16px}
 .mc h2{font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.15;font-weight:400;letter-spacing:0}
-.mc .atlas-clue-art{align-self:center}
 .mc .modal-confirm{width:100%;min-height:44px;border-radius:10px;font-size:15px;padding:12px 16px}
 #scr h1:focus,#scr h2:focus{outline:none}
 button:disabled{cursor:not-allowed}
@@ -369,12 +361,11 @@ button:disabled{cursor:not-allowed}
 .t-Uncommon{color:var(--t2)}
 .t-Rare{color:var(--t3)}
 .t-Legendary{color:var(--t4)}
-.cover-habitat.cover-desert,.specimen-image.habitat-desert,.atlas-card-art.habitat-desert{background:var(--desert-art);color:var(--desert-ink)}
-.cover-habitat.cover-coast,.specimen-image.habitat-coast,.atlas-card-art.habitat-coast{background:var(--coast-art);color:var(--coast-ink)}
-.cover-habitat.cover-sea,.specimen-image.habitat-sea,.atlas-card-art.habitat-sea{background:var(--sea-art);color:var(--sea-ink)}
+.cover-habitat.cover-desert,.specimen-image.habitat-desert{background:var(--desert-art);color:var(--desert-ink)}
+.cover-habitat.cover-coast,.specimen-image.habitat-coast{background:var(--coast-art);color:var(--coast-ink)}
+.cover-habitat.cover-sea,.specimen-image.habitat-sea{background:var(--sea-art);color:var(--sea-ink)}
 .cover-habitat .animal-mark{opacity:.72}
 @media(prefers-color-scheme:dark){.cover-habitat .animal-mark{filter:grayscale(1) brightness(0) invert(1);opacity:.6}}
-.atlas-no-photo{color:inherit}
 .atlas-cell.discovered{border-color:var(--conserve)}
 .atlas-protection{background:color-mix(in srgb,var(--conserve) 9%,var(--card));border-color:color-mix(in srgb,var(--conserve) 38%,var(--line))}
 .atlas-protection .atlas-section-title .atlas-icon,.account-privacy .atlas-icon{color:var(--conserve)}
@@ -412,5 +403,19 @@ button:disabled{cursor:not-allowed}
  .atlas-cell{transition:transform .2s ease,border-color .2s}
  .atlas-cell .wild-scene :is(img,.animal-mark){transition:transform .36s cubic-bezier(.22,1,.36,1)}
  @media(hover:hover){.atlas-cell:hover{transform:translateY(-3px)}.atlas-cell:hover .wild-scene :is(img,.animal-mark){transform:scale(1.09)}}
+}
+
+
+.specimen-image .wild-scene{position:absolute;inset:0;height:100%;aspect-ratio:auto}
+.discovery-ribbon{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--coast-art);color:var(--coast-ink);border-radius:12px;font-size:14px}
+.discovery-ribbon strong{white-space:nowrap}
+.discovery-ribbon span{margin-left:auto;text-align:right}
+.specimen-new{background:#fff1c9;color:#312510;font-size:13px;font-weight:900;border-radius:20px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes sighting{from{opacity:.25;transform:scale(1.09);filter:saturate(.2)}to{opacity:1;transform:none;filter:none}}
+ @keyframes imprint{from{opacity:0;transform:scale(1.2) rotate(-8deg)}to{opacity:1;transform:none}}
+ .specimen-reveal .specimen-image :is(img,.wild-scene){animation:sighting .72s cubic-bezier(.22,1,.36,1) both}
+ .specimen-new{animation:imprint .27s .32s ease-out both}
+ .discovery-ribbon{animation:atlas-read .34s .42s ease-out both}
 }
 

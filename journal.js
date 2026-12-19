@@ -133,9 +133,38 @@ async function eraseNote(button,id) {
   try { await storeBook(next); if(button.isConnected) show("profile"); }
   catch(e) { button.disabled=false; if(button.isConnected) $("#profile-status").textContent=e.message; }
 }
-const programmes=[
-  ["Green Citizens","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen"],
-  ["Sahim","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim"]
+
+const programmes = [
+  [
+    "Green Citizens",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen",
+    "Find ways to volunteer for local conservation projects.",
+    "participation"
+  ],
+  [
+    "Sahim",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim",
+    "Explore how to contribute your wildlife observations to citizen science.",
+    "participation"
+  ],
+  [
+    "Murshed Youth Rangers",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Murshed",
+    "A youth programme that helps young people aged 14–17 learn about wildlife and environmental conservation. Places are selected through eligible schools and programmes.",
+    "participation"
+  ],
+  [
+    "Emirates Nature-WWF",
+    "https://connectwithnature.ae/",
+    "Explore nature activities, citizen-science projects, conservation events and other ways to support the UAE's environment.",
+    "participation"
+  ],
+  [
+    "Wildlife Rescue",
+    "https://thenationalaquarium.ae/wildlife-rescue/",
+    "Help protect wildlife by reporting injured animals or environmental emergencies in Abu Dhabi. Call 800 500 or 054 177 0543.",
+    "report"
+  ]
 ];
 const lessons=[
   ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animal’s space."],
@@ -182,7 +211,7 @@ function celebrate(before) {
   if(xp<=before.xp) return;
   const earned=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t);
   const title=level>before.level?'Level '+level+' reached':earned.length?'Badge earned':'Discovery saved';
-  const names=earned.map(([name])=>name).join(' � ');
+  const names=earned.map(([name])=>name).join(' � ');
   modal(`<div class="award"><span>${atlasIcon(earned.length?'shield':'paw')}</span>
     <h2>${title}</h2>${names?'<p>'+names+'</p>':''}<strong>+${xp-before.xp} XP</strong>
     <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>

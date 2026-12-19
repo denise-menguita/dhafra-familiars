@@ -234,7 +234,7 @@ function dexHTML() {
       id="${found?'plate-'+a.id:'clue-'+n}" data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
       ${habitatScene(a,found)}
       <span class="plate-no">#${n}</span>
-      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock',true)}</span>
+      <span class="plate-caption">${found?esc(a.n):'???'}${atlasIcon(found?'book':'lock',true)}</span>
     </button>`;
   };
   const secs = TIER_ORDER.map(t=>{
@@ -481,7 +481,7 @@ function show(n) {
   if (!views[n]) return show("welcome");
   $("#scr").innerHTML = views[n](); $("#scr").scrollTop = 0;
   $("#nav").hidden = !["explore","dex","profile"].includes(n);
-  [["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"],["#n3","profile","paw","Profile"]].forEach(([selector,screen,icon,label]) => {
+  [["#n3","profile","paw","Profile"],["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"]].forEach(([selector,screen,icon,label]) => {
     const btn=$(selector);
     btn.className = n===screen ? "on" : "";
     btn.innerHTML=atlasIcon(icon)+'<span>'+label+'</span>';

@@ -1,15 +1,36 @@
 # Dhafra Familiars
 
-A mobile wildlife discovery game for the Tatweer Hackathon Edition 2 Track 1: Environment. Inspired by Pokemon Go, Dhafra Familiars encourages users to explore the outdoors and discover the animals in the UAE.
+Tatweer Hackathon Edition 2 · Track 1: Environment
 
-Point your camera at an animal, the app names it, and it joins your Familiars collection with habitat, diet, safe-interaction tips, and more.
+## The problem
 
-## Run it
+A visitor who spots an unfamiliar animal in Al Dhafra may move closer for a photograph without realising how that affects wildlife. Finding a species name is only part of the answer. What should the visitor do next?
 
-The camera only works on HTTPS or localhost, and `animals.json` needs a web server.
+## The solution
 
-- **Locally:** `python3 -m http.server 8000` in this folder, then open `http://localhost:8000`.
-- **On a phone (GitHub Pages):** push this folder to a repo, then Settings > Pages > deploy from the `main` branch. Open the `https://<user>.github.io/<repo>/` link on the phone.
+Dhafra Familiars pairs camera identification with species-specific guidance. Players collect 20 wildlife profiles, record what they noticed and practise conservation decisions. A model match is a suggestion, not a verified sighting. Neither recognition nor the distance warning establishes that an approach is safe.
+
+## Try it in two minutes
+
+1. From the repository root run `python -m http.server 8000 --bind 127.0.0.1` and open http://127.0.0.1:8000. Use HTTPS for a phone deployment. Internet access is needed for external libraries and cloud features.
+2. Choose **Start exploring → Continue as guest**. Use **Upload** with an existing wildlife photograph, or use the camera without approaching wildlife. You can decline camera permission and still upload.
+3. After a match, read **Observe responsibly**. Pick a broad area only if you know where you saw the animal. Write a field note and press **Save entry**. Reopen it in Familiars to edit it.
+4. In **Profile**, choose a discovered animal as your avatar, revisit notes and answer a quest. Even without a match, try the learning questions and browse the clues in Familiars.
+5. Explore [Green Citizens](https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen) and [Sahim](https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim). Mark participation only after taking part. The app does not enrol you or verify attendance.
+
+## Journal and progression
+
+The journal keeps one editable entry per species, not a GPS track. The date shown is the UTC edit date. No GPS or photo metadata is used to assign locations. Do not enter exact locations or sensitive information in notes. Resetting discoveries keeps journal entries, which can be deleted separately. Guest records are shared within the current browser profile; they do not migrate on signup.
+
+Level 1 starts at 0 XP. Each 25 XP adds a level up to 10. Each unique discovery earns 10 XP, each completed quest 10 XP and each of the two self-reported programmes 25 XP. Totals are recalculated from current records, so removing a record can lower the level. No points depend on proximity.
+
+## Cloud setup
+
+Existing installation: run **field-books.sql** once in your Supabase SQL Editor. For a new project, run **supabase.sql** first, then **field-books.sql**. Configure cloud.js with the project URL and publishable key only. Configure Auth redirect URLs, email confirmation and delivery before public signup. Never include a service-role key.
+
+The journal, area, avatar, quiz answers and participation flags are private per account under row-level security. They load on sign-in or refresh. Photo thumbnails stay in the browser. If a save conflicts, copy your text and reload before retrying. Without the journal migration, signed-in discoveries remain accessible but journal changes cannot be saved.
+
+Test with two accounts before publishing: save a note, reopen the same account in another browser, then check the second account cannot see the note. Test a denied camera permission and a no-match result as well.
 
 ## Files
 
@@ -21,15 +42,17 @@ The camera only works on HTTPS or localhost, and `animals.json` needs a web serv
 | `cloud.js` | Supabase project URL and public browser key |
 | `supabase.sql` | Private per-user discovery table and RLS policies |
 | `animals.json` | The animal database |
-| `model/` | Your trained species model (optional, see `model/README.md`) |
+| `model/` | Species model and labels |
+| `journal.js`, `journal.css` | Journal, location picker, quests and profile |
+| `field-books.sql` | Journal database migration |
 
 ## How recognition works
 
 1. **COCO-SSD** finds an animal in the camera frame and gives its bounding box (used for cropping and distance).
 2. **Species model** names the animal. If `model/model.json` exists, your own model is used. Otherwise MobileNet is used with the `imagenet` labels in `animals.json`.
-3. Everything runs on the phone. Photos are not uploaded anywhere. Recognition runs entirely on-device. Photos and guest progress are kept in the browser; signed-in discovered animal IDs are saved to Supabase.
+3. Image recognition runs locally. Signed-in discoveries and field notes are saved in Supabase.
 
-Without a custom model, only animals ImageNet knows work (sand gazelle, red fox, porcupine, flamingo, dugong, and an approximate match for the spiny-tailed lizard). The other 14 animals need a trained model. Train a model for the rest (see `model/README.md`).
+Without a custom model, only animals ImageNet knows work (sand gazelle, red fox, porcupine, flamingo, dugong, and an approximate match for the spiny-tailed lizard). The other 14 animals need a trained model.
 
 ## Too-close warning
 
@@ -59,13 +82,3 @@ Add an entry to `animals.json`:
 ## Animals and rarity
 
 `animals.json` holds 20 animals and their bios. `r` is the rarity tier (Common, Uncommon, Rare, Legendary), shown on each card. Keep `w` at reserve or region level, never exact spots for rare animals. Diet items the PDF marks "(verify)" should be checked against the EAD biodiversity pages. The `size` and `safe` values are game defaults, not official figures.
-
-## Cloud account setup
-
-1. Create a Supabase project and execute supabase.sql in SQL Editor.
-2. Set the project URL and publishable key in cloud.js. Never use a secret or service-role key in browser code.
-3. Set the Authentication Site URL and redirect URLs to the deployed site (and http://localhost:8000 for testing).
-4. Register with an email and password; confirm the email when required by the project.
-5. Discover an animal, open the game in another browser and log in with the same account to verify the discovered animal appears.
-
-Each signed-in user has their own discoveries. Stored discovery thumbnails stay on the original device for privacy, so another device shows the animal's default icon. Existing device-only accounts are not migrated, and guest discoveries remain separate from cloud accounts. To test sign-up without waiting for verification, the project owner may temporarily disable confirmation for a controlled demo; re-enable it before making signup public.

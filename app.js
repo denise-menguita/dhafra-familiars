@@ -250,7 +250,7 @@ function dexHTML() {
     '<div class="atlas-result-line"><span id="dex-results" aria-live="polite">'+A.length+' species</span><span>Tap to view a clue or profile</span></div>'+
     secs+'<div id="dex-empty" class="atlas-dex-empty" hidden><strong>No matching species</strong><p>Try a different habitat or collection filter.</p></div>' +
     '<footer class="collection-footer">' +
-    (account ? '<p class="mut cloudnote">Signed in as <strong>'+esc(account.email || "player")+'</strong><br>Discoveries saved online</p><button class="lnk" onclick="logOut()">Log out</button>' :
+    (account ? '<p class="mut cloudnote">Signed in as <strong>'+esc(account.email || "player")+'</strong><br>Discoveries saved online</p>' :
     '<p class="mut cloudnote">Guest progress is saved on this device.</p><button class="lnk" onclick="show(\'signup\')">Create an account</button><button class="lnk" onclick="show(\'login\')">Log in</button>') +
     '<button class="lnk reset-link" id="rs" onclick="reset()">Reset progress</button></footer></div>';
 }

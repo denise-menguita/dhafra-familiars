@@ -8,6 +8,11 @@ const c=vm.createContext({window:{DHAFRA_CLOUD:db},location:{search:''},URLSearc
 for(const f of ['journal.js','app.js'])run(fs.readFileSync(f,'utf8'));
 (async()=>{
  run('A=animals;loadGuest();S.f=A.map(a=>a.id)');
+ assert.doesNotMatch(run('profileHTML()'),/logOut\(\)/);
+ run('account={id:"test"}');
+ assert.match(run('profileHTML()'),/logOut\(\)/);
+ assert.doesNotMatch(run('dexHTML()'),/logOut\(\)/);
+ run('account=null');
  c.labels=JSON.parse(fs.readFileSync('model/metadata.json','utf8')).labels;
  run('tm={};tmLabels=labels');
  assert.match(run('matchHelp()'),/5 species/);
@@ -37,3 +42,4 @@ for(const f of ['journal.js','app.js'])run(fs.readFileSync(f,'utf8'));
  await run('storeBook({avatar:A[1].id})');await assert.rejects(run('revision=1;storeBook({})'));
  console.log("PASS: 20 profiles, guest location and escaped journal, levels, mock accounts & stale writes");
 })().catch(e=>{console.error(e);process.exitCode=1});
+

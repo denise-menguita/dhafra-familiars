@@ -80,7 +80,7 @@ function profileHTML() {
   const {xp,level,quests}=progressFor(found);
   const face=a=>a?orb(a):atlasIcon("paw");
   return `<article class="passport">
-    <header><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></header>
+    <header><h1>My field journal</h1>${account?'<button type="button" class="logout-action" onclick="logOut()">Log out</button>':'<p>Guest &middot; Saved on this device</p>'}</header>
     <section class="ranger">
       <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="identity">

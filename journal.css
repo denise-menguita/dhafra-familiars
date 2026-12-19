@@ -117,3 +117,4 @@
 .programme p{line-height:1.5;color:var(--mut)}
 .programme label,.programme a{font-size:14px;font-weight:700}
 .programme:has(:checked){border-color:var(--conserve)}
+.passport header .logout-action{font-size:14px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--card)}

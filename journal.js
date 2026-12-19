@@ -60,41 +60,68 @@ async function saveEntry(event,id) {
   btn.disabled=true;
   out.textContent="Saving…";
   try {
+    const before=currentJourney();
     const entry={area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
+    if(form.isConnected) celebrate(before);
     out.textContent=account?"Saved to your account":"Saved on this device";
   } catch(e) { out.textContent=e.message; }
   finally { btn.disabled=false; }
+}
+function journalPage(index) {
+  document.querySelectorAll(".book-switch button").forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===index)));
+  document.querySelectorAll(".book-page").forEach((panel,i)=>panel.hidden=i!==index);
 }
 function profileHTML() {
   const found=A.filter(a=>S.f.includes(a.id));
   const avatar=found.find(a=>a.id===book.avatar);
   const entries=A.filter(a=>book[a.id]?.note || book[a.id]?.area)
     .sort((a,b)=>String(book[b.id].edited).localeCompare(String(book[a.id].edited)));
+  const {xp,level,quests}=progressFor(found);
+  const face=a=>a?orb(a):atlasIcon("paw");
   return `<article class="passport">
-    <header><span class="portrait" aria-hidden="true">${avatar?avatar.e:atlasIcon('paw')}</span>
-    <div><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></div></header>
-    ${found.length?`<label class="avatar-choice">Profile animal<select onchange="changeAvatar(this)" ${bookReady?'':'disabled'}><option value="">Paw print</option>${found.map(a=>`<option value="${a.id}" ${avatar===a?'selected':''}>${esc(a.n)}</option>`).join('')}</select></label>`:'<p>Discover an animal to choose it as your profile picture.</p>'}
+    <header><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></header>
+    <section class="ranger">
+      <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="identity">
+        <button class="portrait" id="portrait" aria-label="Choose profile animal: ${avatar?esc(avatar.n):'Paw print'}" aria-expanded="false" aria-controls="portraits" onclick="togglePicker(this)">${face(avatar)}<span>+</span></button>
+        <div><small>Al Dhafra</small><h2>Level ${level}</h2></div>
+      </div>
+      <div class="meter"><strong>${xp} XP</strong><span>${level===10?'Highest level':(25-xp%25)+' XP to level '+(level+1)}</span></div>
+      <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
+    </section>
+    <section id="portraits" hidden><h2>Choose your animal</h2>
+      ${found.length?`<div class="faces">${[null,...found].map(a=>`<button value="${a?.id||''}" aria-pressed="${(avatar||null)===a}" onclick="changeAvatar(this)" ${bookReady?'':'disabled'}>${face(a)}${a?esc(a.n):'Paw print'}</button>`).join('')}</div>`:'<p>Discover your first animal to unlock its portrait.</p>'}
+    </section>
+    <div class="totals">${[[found.length,'Species'],[entries.length,'Notes'],[quests.filter(([,n,t])=>n>=t).length,'Badges']].map(([n,t])=>`<span><b>${n}</b> ${t}</span>`).join('')}</div>
     <output id="profile-status" role="status">${bookReady?'':'Journal unavailable. Check the database setup and reload.'}</output>
-    <section class="log"><h2>Field notes <span>${entries.length}</span></h2>
+    <div class="book-switch" role="group" aria-label="Field journal sections">
+    ${["Notes","Quests","Volunteer"].map((label,i)=>`<button aria-pressed="${!i}" onclick="journalPage(${i})">${atlasIcon(["book","shield","leaf"][i])}${label}</button>`).join('')}</div>
+    <section class="log book-page"><h2>Field notes</h2>
     ${entries.map(a=>{
       const e=book[a.id], unlocked=S.f.includes(a.id);
-      return `<div class="log-line"><div>${unlocked?`<button onclick="bio('${a.id}',false,true)">${esc(a.n)} ${atlasIcon('back')}</button>`:'Archived entry'}
-        <small>${esc(e.area||'Area not recorded')} · Edited ${esc(String(e.edited||'').slice(0,10))}</small></div>
+      return `<div class="log-line"><div class="observation">${unlocked?orb(a):atlasIcon("lock")}<div>${unlocked?`<button onclick="bio('${a.id}',false,true)">${esc(a.n)} ${atlasIcon('back')}</button>`:'Archived entry'}
+        <small>${atlasIcon("pin")}${esc(e.area||'Area not recorded')} · Edited ${esc(String(e.edited||'').slice(0,10))}</small></div></div>
         <p>${esc(e.note||'')}</p><button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></div>`;
     }).join('') || '<p>Open a discovered animal in Familiars to record your first observation.</p>'}
     <button class="browse" onclick="show('dex')">Browse Familiars</button></section>
     ${journey(found)}
   </article>`;
 }
+function togglePicker(button) {
+  const panel=$("#portraits");
+  panel.hidden=!panel.hidden;
+  button.setAttribute("aria-expanded",String(!panel.hidden));
+  if(!panel.hidden) panel.querySelector("button[aria-pressed=true]")?.focus();
+}
 async function changeAvatar(select) {
   if(select.value && !S.f.includes(select.value)) return;
   select.disabled=true;
   try {
     await storeBook({...book,avatar:select.value});
-    if(select.isConnected) show("profile");
+    if(select.isConnected) { show("profile"); $("#portrait").focus(); }
   } catch(e) {
-    select.value=book.avatar||"";
+
     select.disabled=false;
     if(select.isConnected) $("#profile-status").textContent=e.message;
   }
@@ -127,31 +154,54 @@ function progressFor(found) {
   return {xp,level:Math.min(10,1+Math.floor(xp/25)),quests};
 }
 function journey(found) {
-  const {xp,level,quests}=progressFor(found);
-  return `<section class="journey">
-    <div class="rank"><div><h2>Level ${level} <small>/ 10</small></h2><span>${xp} XP</span></div>
-    <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
-    <p>${level===10?'Highest level reached':(25-xp%25)+' XP to level '+(level+1)}</p></div>
-    <h2>Quests</h2><p>10 XP per species and 10 per completed quest</p>
-    ${quests.map(([name,n,target])=>`<div class="quest ${n>=target?'earned':''}"><span>${name}</span><strong>${n>=target?'Complete':n+' / '+target}</strong></div>`).join('')}
-    ${lessons.map(([q,answers,correct,why],i)=>`<details><summary>${esc(q)}</summary>
+  const {quests}=progressFor(found);
+  const tasks=["Discover one species","Write about three species","Discover three habitats","Answer all three questions"];
+  return `<section class="journey book-page" hidden>
+    <h2>Field badges</h2><p>Earn 10 XP per species and 10 XP per badge.</p>
+    <div class="stamps">${quests.map(([name,n,target],i)=>`<div class="stamp ${n>=target?'earned':''}">
+      <span>${atlasIcon(["scan","book","desert","shield"][i])}</span>
+      <div><b>${name}</b><small>${tasks[i]}</small></div>
+      <strong>${n>=target?'Earned':n+' / '+target}</strong></div>`).join('')}</div>
+    <h2>Wildlife quiz</h2>
+    ${lessons.map(([q,answers,correct,why],i)=>`<details id="lesson${i}"><summary>${esc(q)}</summary>
       ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
+  </section><section class="journey book-page" hidden>
     <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
     ${programmes.map(([title,url],i)=>`<div class="programme"><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>
     <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></div>`).join('')}
   </section>`;
 }
+function currentJourney() {
+  return progressFor(A.filter(a=>S.f.includes(a.id)));
+}
+function celebrate(before) {
+  const {xp,level,quests}=currentJourney();
+  if(xp<=before.xp) return;
+  const earned=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t);
+  const title=level>before.level?'Level '+level+' reached':earned.length?'Badge earned':'Discovery saved';
+  const names=earned.map(([name])=>name).join(' � ');
+  modal(`<div class="award"><span>${atlasIcon(earned.length?'shield':'paw')}</span>
+    <h2>${title}</h2>${names?'<p>'+names+'</p>':''}<strong>+${xp-before.xp} XP</strong>
+    <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
+    <small>${level===10?'Highest level reached':(25-xp%25)+' XP to level '+(level+1)}</small></div>`,"Continue");
+}
 async function updateJourney(control,key,value) {
-  const before=progressFor(A.filter(a=>S.f.includes(a.id))).level;
+  const before=currentJourney();
   control.disabled=true;
   try {
     await storeBook({...book,[key]:value});
     if(!control.isConnected) return;
     const offset=$("#scr").scrollTop;
     show("profile");
+    const lesson=key.startsWith("lesson");
+    journalPage(lesson?1:2);
+    if(lesson) {
+      const panel=$("#"+key);
+      panel.open=true;
+      panel.querySelector("summary").focus({preventScroll:true});
+    } else document.querySelectorAll(".programme input")[Number(key.slice(-1))].focus({preventScroll:true});
     $("#scr").scrollTop=offset;
-    const level=progressFor(A.filter(a=>S.f.includes(a.id))).level;
-    if(level>before) modal('<h2>Level '+level+' reached</h2><p>Your field guide is growing.</p>',"Continue");
+    celebrate(before);
   } catch(e) {
     control.disabled=false;
     if(control.type==="checkbox") control.checked=!value;

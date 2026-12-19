@@ -688,6 +688,7 @@ async function shoot(c, upload) {
     if (r) {
       if ((account?.id || null) !== owner) throw new Error("Account changed");
       const nw = !S.f.includes(r.id);
+      const before = currentJourney();
       if (nw) {
         try { await addDiscovery(r.id, thumb(c), owner); }
         catch (e) {
@@ -697,7 +698,9 @@ async function shoot(c, upload) {
           return;
         }
       }
-      busy = false; bio(r.id, nw); return;
+      busy = false; bio(r.id, nw);
+      if (nw) celebrate(before);
+      return;
     }
     modal("<h2>No match found</h2><p>Try another clear photo taken from a safe distance. Never move closer just to get a match.</p>", "Try again");
   } catch (e) {

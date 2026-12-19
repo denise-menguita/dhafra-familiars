@@ -199,7 +199,7 @@ function dexHTML() {
       id="${found?'plate-'+a.id:'clue-'+n}" data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
       ${habitatScene(a,found)}
       <span class="plate-no">#${n}</span>
-      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock',true)}</span>
+      <span class="plate-caption">${found?esc(a.n):'???'}${atlasIcon(found?'book':'lock',true)}</span>
     </button>`;
   };
   const secs = TIER_ORDER.map(t=>{
@@ -529,7 +529,7 @@ function bio(id, nw, fromProfile=false, before=null) {
 function hint(id) {
   const a = byId(id); if(!a) return;
   modal(`<div class="wild-clue">${habitatScene(a)}</div>
-    <h2>???</h2><p>${esc(a.i)}</p>
+    <h2>${esc(a.h[0][1])} clue</h2><p>${esc(a.i)}</p>
     <small>Observe from a distance. Never approach a nest or den.</small>`, "Got it");
 
 }

@@ -597,12 +597,12 @@ function hint(id) {
     <small>Observe from a distance. Never approach a nest or den.</small>`, "Got it");
 
 }
-function modal(h, b) {
+function modal(h, b, variant) {
   if (activeModalClose) activeModalClose(false);
   const previous = document.activeElement;
   const m = document.createElement("div");
   m.className = "md";
-  m.innerHTML = '<div class="mc" role="dialog" aria-modal="true" aria-label="Wildlife guide message">' +
+  m.innerHTML = '<div class="mc' + (variant ? ' ' + variant : '') + '" role="dialog" aria-modal="true" aria-label="Wildlife guide message">' +
     h + '<button type="button" class="btn modal-confirm">' + esc(b) + '</button></div>';
   const dialog=m.querySelector(".mc"), heading=dialog.querySelector("h2"), button=m.querySelector(".modal-confirm");
   if(heading) { heading.id="guide-modal-title"; dialog.setAttribute("aria-labelledby",heading.id); dialog.removeAttribute("aria-label"); }
@@ -853,7 +853,7 @@ async function shoot(c, upload) {
     if(!active()) return;
     if (!r) {
       modal(`<div class="tip-mark">${atlasIcon("scan")}</div><h2>No clear match</h2>
-        <p>Try a photo with one animal in focus. Crop the image you already have rather than moving closer.</p>${matchHelp()}`, "Try again");
+        <p>Try a photo with one animal in focus. Crop the image you already have rather than moving closer.</p>`, "Try again", "no-match");
       return;
     }
     const nw=!S.f.includes(r.id);

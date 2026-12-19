@@ -98,15 +98,68 @@ function profileHTML() {
     <div class="book-switch" role="group" aria-label="Field journal sections">
     ${["Notes","Quests","Volunteer"].map((label,i)=>`<button aria-pressed="${!i}" onclick="journalPage(${i})">${atlasIcon(["book","shield","leaf"][i])}${label}</button>`).join('')}</div>
     <section class="log book-page"><h2>Field notes</h2>
-    ${entries.map(a=>{
-      const e=book[a.id], unlocked=S.f.includes(a.id);
-      return `<div class="log-line"><div class="observation">${unlocked?orb(a):atlasIcon("lock")}<div>${unlocked?`<button onclick="bio('${a.id}',false,true)">${esc(a.n)} ${atlasIcon('back')}</button>`:'Archived entry'}
-        <small>${atlasIcon("pin")}${esc(e.area||'Area not recorded')} · Edited ${esc(String(e.edited||'').slice(0,10))}</small></div></div>
-        <p>${esc(e.note||'')}</p><button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></div>`;
-    }).join('') || '<p>Open a discovered animal in Familiars to record your first observation.</p>'}
+    ${fieldPassport(entries)}
     <button class="browse" onclick="show('dex')">Browse Familiars</button></section>
     ${journey(found)}
   </article>`;
+}
+function fieldPassport(entries) {
+  const sheets=entries.map(a=>{
+    const e=book[a.id], visible=S.f.includes(a.id);
+    return `<article class="folio" hidden>
+      <div class="folio-top"><time>Edited ${esc(String(e.edited||"").slice(0,10))}</time>
+      ${visible?`<span class="seal">${atlasIcon(a.h[0][1].toLowerCase())}${esc(a.h[0][1])}</span>`:""}</div>
+      ${visible?`<button class="species-link" onclick="bio('${a.id}',false,true)">${orb(a)}<span>${esc(a.n)}<em>${esc(a.s||"")}</em></span></button>`:"Archived entry"}
+      <div class="folio-place">${atlasIcon("pin")} ${esc(e.area||"Area not recorded")}</div>
+      <p>${esc(e.note||"No written observation.")}</p>
+      <button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></article>`;
+  });
+  return `<div class="notebook" data-page="0" onkeydown="bookKey(event)" ontouchstart="startLeaf(event)" ontouchend="endLeaf(event)">
+    <div class="binding">
+    <button class="folio forest-cover" onclick="${entries.length?"turnLeaf(this,1)":"show('dex')"}">
+      <span>AL DHAFRA</span><b>Wildlife passport</b>
+      <span class="crest">${atlasIcon("desert")}${atlasIcon("sea")}</span>
+      <span>${entries.length?"Open journal &rarr;":"Find your first animal &rarr;"}</span>
+    </button>${sheets.join("")}</div>
+    ${entries.length?`<div class="page-tools"><button disabled onclick="turnLeaf(this,-1)" aria-label="Previous page">${atlasIcon("back")}</button>
+      <span aria-live="polite">Cover &middot; ${entries.length} ${entries.length===1?"entry":"entries"}</span>
+      <button onclick="turnLeaf(this,1)" aria-label="Next page">${atlasIcon("back")}</button></div>`:
+      "<p>Open a discovered animal in Familiars to record your first observation.</p>"}
+    </div>`;
+}
+function turnLeaf(el,delta) {
+  const root=el.closest(".notebook"), pages=root.querySelectorAll(".folio");
+  const current=Number(root.dataset.page), next=current+delta;
+  if(next<0 || next>=pages.length) return;
+  const tools=root.querySelector(".page-tools");
+  const old=pages[current], page=pages[next];
+  const focused=root.contains(document.activeElement);
+  root.dataset.page=next;
+  old.hidden=true;
+  page.hidden=false;
+  tools.firstElementChild.disabled=next===0;
+  tools.lastElementChild.disabled=next===pages.length-1;
+  tools.querySelector("span").textContent=next?"Page "+next+" of "+(pages.length-1):"Cover";
+  if(focused && (old.contains(document.activeElement)||document.activeElement.disabled||document.activeElement===document.body))
+    (tools.lastElementChild.disabled?tools.firstElementChild:tools.lastElementChild).focus({preventScroll:true});
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches){
+    page.getAnimations().forEach(a=>a.cancel());
+    page.animate([{transform:"rotateY("+(-delta*85)+"deg)",filter:"brightness(.72)"},{transform:"rotateY(0deg)",filter:"brightness(1)"}],
+      {duration:420,easing:"cubic-bezier(.2,.75,.25,1)"});
+  }
+}
+function bookKey(e) {
+  if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();turnLeaf(e.currentTarget,e.key==="ArrowRight"?1:-1);}
+}
+function startLeaf(e) { e.currentTarget.startTouch=e.touches.length===1?e.touches[0]:null; }
+function endLeaf(e) {
+  const start=e.currentTarget.startTouch, end=e.changedTouches[0];
+  if(!start||!end)return;
+  const dx=end.clientX-start.clientX;
+  if(Math.abs(dx)>55 && Math.abs(dx)>2*Math.abs(end.clientY-start.clientY)){
+    if(e.cancelable)e.preventDefault();
+    turnLeaf(e.currentTarget,dx<0?1:-1);
+  }
 }
 function togglePicker(button) {
   const panel=$("#portraits");

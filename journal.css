@@ -118,3 +118,26 @@
 .programme label,.programme a{font-size:14px;font-weight:700}
 .programme:has(:checked){border-color:var(--conserve)}
 .passport header .logout-action{font-size:14px;padding:0 12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--card)}
+.notebook{width:min(100%,440px);margin:auto;touch-action:pan-y pinch-zoom}
+.binding{perspective:1050px;background:#d5c6a5;border-radius:5px 18px 18px 5px;box-shadow:1px 2px #8d8069,2px 4px #eee3ca,3px 6px #75684f,0 14px 22px #0003;margin:0 4px 14px 0}
+.notebook .folio{display:flex;flex-direction:column;width:100%;min-height:310px;transform-origin:left center;border-radius:inherit;padding:20px 20px 14px 30px;box-shadow:inset 10px 0 14px -10px #39250e80;background:linear-gradient(90deg,#c6b590,#f9efd8 7%,#f6ebd2);color:#283a32}
+.notebook .forest-cover{justify-content:center;align-items:center;gap:22px;text-align:center;color:#f3d79b;outline:1px solid #e5c68c88;outline-offset:-12px;background:linear-gradient(90deg,#0b3029,transparent 4%,#051e1966 5%,transparent 7%),repeating-linear-gradient(32deg,#fff03a04 0 1px,transparent 1px 3px),linear-gradient(135deg,#295b4b,#0e322d);border:1px solid #416655}
+.forest-cover b{font:clamp(26px,6vw,38px) Georgia;letter-spacing:-1px}
+.forest-cover span:first-child{font-size:11px;letter-spacing:.28em}
+.crest,.seal{display:grid;place-items:center;border:3px double;border-radius:50%;width:82px;height:82px;align-content:center}
+.crest svg{width:38px;height:28px}
+.folio-top,.page-tools,.notebook .species-link,.folio-place{display:flex;align-items:center;gap:12px}
+.folio-top,.page-tools{justify-content:space-between;font-size:13px}
+.seal{width:60px;height:60px;color:#24695b;font-size:11px;font-weight:900;transform:rotate(12deg)}
+.seal svg,.page-tools svg{width:22px;height:22px}
+.page-tools button{width:46px;display:grid;place-items:center}
+.page-tools button:last-child svg{transform:rotate(180deg)}
+.page-tools button:disabled{opacity:.3}
+.notebook .species-link{color:#1c4739;font:22px Georgia;margin:10px 0}
+.species-link em{display:block;font-size:14px;margin-top:4px}
+.species-link .orb{width:54px;height:54px;flex:none;overflow:hidden}
+.folio-place{font-size:14px;gap:5px}
+.folio-place svg{width:16px;height:16px}
+.folio p{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/28px Georgia;background:repeating-linear-gradient(transparent 0 27px,#83765440 27px 28px);margin:14px 0;flex:1}
+.folio .erase{color:#84372a;font-size:13px;align-self:end}
+.notebook button:focus-visible{outline:3px solid #de963d;outline-offset:2px}

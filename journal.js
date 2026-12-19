@@ -80,7 +80,7 @@ function profileHTML() {
   const {xp,level,quests}=progressFor(found);
   const face=a=>a?orb(a):atlasIcon("paw");
   return `<article class="passport">
-    <header><h1>My field journal</h1><p>${account?'Private to your account':'Guest · Saved on this device'}</p></header>
+    <header><h1>My field journal</h1>${account?'<button type="button" class="logout-action" onclick="logOut()">Log out</button>':'<p>Guest &middot; Saved on this device</p>'}</header>
     <section class="ranger">
       <div class="horizon" aria-hidden="true"><i></i><i></i><i></i></div>
       <div class="identity">
@@ -167,8 +167,11 @@ function journey(found) {
       ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
   </section><section class="journey book-page" hidden>
     <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
-    ${programmes.map(([title,url],i)=>`<div class="programme"><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>
-    <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></div>`).join('')}
+    ${programmes.map(([title,url],i)=>`<article class="programme">
+      <header>${atlasIcon(i?'book':'leaf')}<h3>${title}</h3></header>
+      <p>${i?'Explore how to contribute your wildlife observations to citizen science.':'Find ways to volunteer for local conservation projects.'}</p>
+      <a href="${url}" target="_blank" rel="noopener noreferrer">Visit programme &#8599;</a>
+      <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></article>`).join('')}
   </section>`;
 }
 function currentJourney() {

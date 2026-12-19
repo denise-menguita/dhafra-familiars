@@ -141,3 +141,14 @@
 .folio p{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/28px Georgia;background:repeating-linear-gradient(transparent 0 27px,#83765440 27px 28px);margin:14px 0;flex:1}
 .folio .erase{color:#84372a;font-size:13px;align-self:end}
 .notebook button:focus-visible{outline:3px solid #de963d;outline-offset:2px}
+/* Status lives outside the screen that is redrawn after a successful write. */
+#save-feedback{position:fixed;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);pointer-events:none;z-index:1000;width:max-content;max-width:94vw}
+#save-feedback span{display:flex;align-items:center;gap:10px;border-radius:28px;padding:10px 18px 10px 12px;background:#143b31;color:#fff8e8;border:1px solid #629681;box-shadow:0 5px 18px #0003;font-size:14px;font-weight:700}
+#save-feedback span:before{content:"";width:8px;height:14px;border:solid #b6f1c6;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 4px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes save-pulse{0%{box-shadow:0 0 0 0 #6dd6a770}100%{box-shadow:0 0 0 12px #6dd6a700}}
+ @keyframes confirm-in{0%{opacity:0;transform:translateY(-6px)}10%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-4px)}}
+ #save-feedback span{animation:confirm-in 2.4s ease both,save-pulse .55s .1s ease-out}
+ .discovery-ribbon{animation:atlas-read .34s .42s ease-out both,save-pulse .55s .65s ease-out}
+ .field-entry button:active,.entry-actions button:active,.atlas-auth button.btn:active,.modal-confirm:active{transform:scale(.98)}
+}

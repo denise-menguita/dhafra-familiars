@@ -1,3 +1,12 @@
+let confirmationTimer;
+function confirmChange(message) {
+  const live=$("#save-feedback");
+  clearTimeout(confirmationTimer);
+  const label=document.createElement("span");
+  label.textContent=message;
+  live.replaceChildren(label);
+  confirmationTimer=setTimeout(()=>live.replaceChildren(),2400);
+}
 // Only coarse, player-chosen areas. Never infer the sighting from the device or photo.
 const areas = ["Liwa", "Madinat Zayed", "Ghayathi", "Ruwais", "Al Mirfa", "Al Sila", "Dalma Island", "Sir Bani Yas Island", "Other Al Dhafra coast", "Other Al Dhafra desert", "Offshore waters", "Outside Al Dhafra"];
 let book = {}, revision = 0, bookReady = true, writing = false;
@@ -58,15 +67,16 @@ async function saveEntry(event,id) {
   if (!S.f.includes(id) || (area && !areas.includes(area))) return;
   const out=form.querySelector("output"), btn=form.querySelector("button");
   btn.disabled=true;
+  btn.textContent="Saving...";
   out.textContent="Saving…";
   try {
     const before=currentJourney();
     const entry={area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
-    if(form.isConnected) celebrate(before);
+    if(form.isConnected) { celebrate(before); confirmChange(account?"Entry saved to account":"Entry saved on this device"); }
     out.textContent=account?"Saved to your account":"Saved on this device";
   } catch(e) { out.textContent=e.message; }
-  finally { btn.disabled=false; }
+  finally { btn.disabled=false; btn.textContent="Save entry"; }
 }
 function journalPage(index) {
   document.querySelectorAll(".book-switch button").forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===index)));
@@ -172,7 +182,7 @@ async function changeAvatar(select) {
   select.disabled=true;
   try {
     await storeBook({...book,avatar:select.value});
-    if(select.isConnected) { show("profile"); $("#portrait").focus(); }
+    if(select.isConnected) { show("profile"); $("#portrait").focus(); confirmChange("Profile picture saved"); }
   } catch(e) {
 
     select.disabled=false;
@@ -183,7 +193,7 @@ async function eraseNote(button,id) {
   if(!confirm("Delete this journal entry and its location? Your discovery will stay.")) return;
   const next={...book}; delete next[id];
   button.disabled=true;
-  try { await storeBook(next); if(button.isConnected) show("profile"); }
+  try { await storeBook(next); if(button.isConnected) { show("profile"); confirmChange("Entry deleted"); } }
   catch(e) { button.disabled=false; if(button.isConnected) $("#profile-status").textContent=e.message; }
 }
 const programmes=[
@@ -258,6 +268,7 @@ async function updateJourney(control,key,value) {
     } else document.querySelectorAll(".programme input")[Number(key.slice(-1))].focus({preventScroll:true});
     $("#scr").scrollTop=offset;
     celebrate(before);
+    confirmChange(lesson?"Quiz progress saved":value?"Participation recorded":"Participation removed");
   } catch(e) {
     control.disabled=false;
     if(control.type==="checkbox") control.checked=!value;

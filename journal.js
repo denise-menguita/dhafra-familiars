@@ -1,3 +1,13 @@
+let confirmationTimer;
+function confirmChange(message) {
+  const live=$("#save-feedback");
+  clearTimeout(confirmationTimer);
+  const label=document.createElement("span");
+  label.textContent=message;
+  live.replaceChildren(label);
+  confirmationTimer=setTimeout(()=>live.replaceChildren(),2400);
+}
+// Only coarse, player-chosen areas. Never infer the sighting from the device or photo.
 const areas = ["Liwa", "Madinat Zayed", "Ghayathi", "Ruwais", "Al Mirfa", "Al Sila", "Dalma Island", "Sir Bani Yas Island", "Other Al Dhafra coast", "Other Al Dhafra desert", "Offshore waters", "Outside Al Dhafra"];
 // Approximate town centres, not boundaries or wildlife coordinates.
 const centres=[
@@ -88,7 +98,7 @@ function fieldEntry(a, capture) {
     ${capture?`<div class="sighting">${atlasIcon("pin")}<div><small>Photographed &middot; ${esc(capture.date)}</small><strong id="place-status" role="status">Finding nearby area...</strong></div></div>`:""}
     <label for="area">${atlasIcon('pin')} Where did you see it?</label>
     <select id="area" name="area"><option value="">Not recorded</option>${areas.map(x=>`<option ${x===area?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <small>Check the area before saving. Saving replaces this species� previous entry.</small>
+    <small>Check the area before saving. Saving replaces this species’ previous entry.</small>
     <label for="note">Field journal</label>
     <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(book[a.id]?.note || "")}</textarea>
     <small>Leave out exact locations and personal details.</small>
@@ -101,15 +111,16 @@ async function saveEntry(event,id) {
   if (!S.f.includes(id) || (area && !areas.includes(area))) return;
   const out=form.querySelector("output"), btn=form.querySelector("button");
   btn.disabled=true;
-  out.textContent="Saving…";
+  btn.textContent="Saving...";
+  out.textContent="Savingâ€¦";
   try {
     const before=currentJourney();
     const entry={taken:form.dataset?.taken||book[id]?.taken||"",area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
-    if(form.isConnected) celebrate(before);
+    if(form.isConnected) { celebrate(before); confirmChange(account?"Entry saved to account":"Entry saved on this device"); }
     out.textContent=account?"Saved to your account":"Saved on this device";
   } catch(e) { out.textContent=e.message; }
-  finally { btn.disabled=false; }
+  finally { btn.disabled=false; btn.textContent="Save entry"; }
 }
 function journalPage(index) {
   document.querySelectorAll(".book-switch button").forEach((btn,i)=>btn.setAttribute("aria-pressed",String(i===index)));
@@ -215,7 +226,7 @@ async function changeAvatar(select) {
   select.disabled=true;
   try {
     await storeBook({...book,avatar:select.value});
-    if(select.isConnected) { show("profile"); $("#portrait").focus(); }
+    if(select.isConnected) { show("profile"); $("#portrait").focus(); confirmChange("Profile picture saved"); }
   } catch(e) {
 
     select.disabled=false;
@@ -226,7 +237,7 @@ async function eraseNote(button,id) {
   if(!confirm("Delete this journal entry and its location? Your discovery will stay.")) return;
   const next={...book}; delete next[id];
   button.disabled=true;
-  try { await storeBook(next); if(button.isConnected) show("profile"); }
+  try { await storeBook(next); if(button.isConnected) { show("profile"); confirmChange("Entry deleted"); } }
   catch(e) { button.disabled=false; if(button.isConnected) $("#profile-status").textContent=e.message; }
 }
 
@@ -246,7 +257,7 @@ const programmes = [
   [
     "Murshed Youth Rangers",
     "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Murshed",
-    "A youth programme that helps young people aged 14–17 learn about wildlife and environmental conservation. Places are selected through eligible schools and programmes.",
+    "A youth programme that helps young people aged 14â€“17 learn about wildlife and environmental conservation. Places are selected through eligible schools and programmes.",
     "participation"
   ],
   [
@@ -263,7 +274,7 @@ const programmes = [
   ]
 ];
 const lessons=[
-  ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animal’s space."],
+  ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animalâ€™s space."],
   ["What belongs in a public sighting report?",["A general region","The exact nest location"],0,"A broad region keeps sensitive sites private."],
   ["The camera identifies a species. Is that proof?",["Yes, always","No, check field marks too"],1,"The model can confuse similar animals."]
 ];
@@ -291,7 +302,7 @@ function journey(found) {
     ${lessons.map(([q,answers,correct,why],i)=>`<details id="lesson${i}"><summary>${esc(q)}</summary>
       ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
   </section><section class="journey book-page" hidden>
-    <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
+    <h2>Volunteer programmes</h2><p>Self-reported participation Â· 25 XP per programme</p>
     ${programmes.map(([title,url],i)=>`<article class="programme">
       <header>${atlasIcon(i?'book':'leaf')}<h3>${title}</h3></header>
       <p>${i?'Explore how to contribute your wildlife observations to citizen science.':'Find ways to volunteer for local conservation projects.'}</p>
@@ -307,7 +318,7 @@ function celebrate(before) {
   if(xp<=before.xp) return;
   const earned=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t);
   const title=level>before.level?'Level '+level+' reached':earned.length?'Badge earned':'Discovery saved';
-  const names=earned.map(([name])=>name).join(' � ');
+  const names=earned.map(([name])=>name).join(' ï¿½ ');
   modal(`<div class="award"><span>${atlasIcon(earned.length?'shield':'paw')}</span>
     <h2>${title}</h2>${names?'<p>'+names+'</p>':''}<strong>+${xp-before.xp} XP</strong>
     <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
@@ -330,6 +341,7 @@ async function updateJourney(control,key,value) {
     } else document.querySelectorAll(".programme input")[Number(key.slice(-1))].focus({preventScroll:true});
     $("#scr").scrollTop=offset;
     celebrate(before);
+    confirmChange(lesson?"Quiz progress saved":value?"Participation recorded":"Participation removed");
   } catch(e) {
     control.disabled=false;
     if(control.type==="checkbox") control.checked=!value;

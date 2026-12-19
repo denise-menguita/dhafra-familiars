@@ -425,7 +425,7 @@ function authHTML(signup) {
 /* ---------- Camera interface ---------- */
 function photoTips() {
   modal('<div class="tip-mark">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
-    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>', 'Got it');
+    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>' + matchHelp(), 'Got it');
 }
 function exploreHTML() {
   return '<div class="explore-shell">' +
@@ -655,14 +655,27 @@ function loadModels() {
 }
 
 // Returns {id, p} for the best matching Familiar in the image, or null.
+function speciesForLabel(label) {
+  const key=String(label).trim().toLowerCase();
+  return A.find(a=>a.id===key || a.n.toLowerCase()===key);
+}
+function classifyScores(scores,labels) {
+  if(!scores.length || scores.length!==labels.length ||
+     scores.some(n=>!Number.isFinite(n)||n<0||n>1)) return null;
+  const best=Math.max(...scores);
+  const animal=speciesForLabel(labels[scores.indexOf(best)]);
+  return animal && best>=CFG.minConf ? {id:animal.id,p:best} : null;
+}
+function matchHelp() {
+  const names=tm ? tmLabels.map(speciesForLabel).filter(Boolean).map(a=>esc(a.n)) : [];
+  return names.length ? '<details><summary>What can I scan? ('+names.length+' species)</summary><ul>'+
+    names.map(name=>'<li>'+name+'</li>').join('')+'</ul></details>' : '';
+}
 async function recognise(src) {
   if (tm) {
     const out = tf.tidy(() => tm.predict(tf.browser.fromPixels(src).resizeBilinear([224, 224]).toFloat().div(127.5).sub(1).expandDims(0)));
-    const d = Array.from(await out.data()); out.dispose();
-    const i = d.indexOf(Math.max(...d));
-    const lab = String(tmLabels[i] || "").toLowerCase();
-    const a = A.find(x => x.id.toLowerCase() === lab || x.n.toLowerCase() === lab);
-    return a && d[i] >= CFG.minConf ? { id: a.id, p: d[i] } : null;
+    try { return classifyScores(Array.from(await out.data()),tmLabels); }
+    finally { out.dispose(); }
   }
   if (mob) {
     const res = await mob.classify(src, 5);
@@ -840,7 +853,7 @@ async function shoot(c, upload) {
     if(!active()) return;
     if (!r) {
       modal(`<div class="tip-mark">${atlasIcon("scan")}</div><h2>No clear match</h2>
-        <p>Try a photo with one animal in focus. Crop the image you already have rather than moving closer.</p>`, "Try again");
+        <p>Try a photo with one animal in focus. Crop the image you already have rather than moving closer.</p>${matchHelp()}`, "Try again");
       return;
     }
     const nw=!S.f.includes(r.id);

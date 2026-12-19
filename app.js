@@ -430,7 +430,7 @@ function show(n) {
   if (!views[n]) return show("welcome");
   $("#scr").innerHTML = views[n](); $("#scr").scrollTop = 0;
   $("#nav").hidden = !["explore","dex","profile"].includes(n);
-  [["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"],["#n3","profile","paw","Profile"]].forEach(([selector,screen,icon,label]) => {
+  [["#n3","profile","paw","Profile"],["#n1","explore","scan","Explore"],["#n2","dex","book","Familiars"]].forEach(([selector,screen,icon,label]) => {
     const btn=$(selector);
     btn.className = n===screen ? "on" : "";
     btn.innerHTML=atlasIcon(icon)+'<span>'+label+'</span>';
@@ -529,7 +529,7 @@ function bio(id, nw, fromProfile=false, before=null) {
 function hint(id) {
   const a = byId(id); if(!a) return;
   modal(`<div class="wild-clue">${habitatScene(a)}</div>
-    <h2>${esc(a.h[0][1])} clue</h2><p>${esc(a.i)}</p>
+    <h2>???</h2><p>${esc(a.i)}</p>
     <small>Observe from a distance. Never approach a nest or den.</small>`, "Got it");
 
 }

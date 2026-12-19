@@ -535,3 +535,35 @@ button:disabled{cursor:not-allowed}
  .atlas-view .atlas-rule{top:6px;padding:5px 10px}
  .atlas-view[data-state=unavailable] .msg{max-height:calc(100% - 44px);top:56%}
 }
+
+
+/* Camera-app presentation: controls float over the live view, while the
+   established offline scene remains intact whenever camera access is absent. */
+#app[data-screen=explore]{width:100%;max-width:none;height:100dvh;min-height:0;margin:0;padding:0}
+#app[data-screen=explore] #scr{flex:1;min-height:0;overflow:hidden}
+#app[data-screen=explore] .explore-shell{position:relative;display:flex;flex:1;min-height:0;height:100%;width:100%;padding:0;gap:0}
+#app[data-screen=explore] .atlas-view{position:relative;flex:1 1 auto;width:100%;height:100%;min-height:0;margin:0;border:0;border-radius:0}
+#app[data-screen=explore] .atlas-controls{position:absolute;z-index:4;left:0;right:0;bottom:0;width:100%;max-width:none;align-self:stretch;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;justify-items:center;gap:8px;padding:12px 18px calc(18px + env(safe-area-inset-bottom,0px));background:transparent;border:0;box-shadow:none}
+#app[data-screen=explore] .camera-action,
+#app[data-screen=explore] .capture-control{background:transparent;border:0;box-shadow:none;color:#fff;text-shadow:0 1px 5px #0009}
+#app[data-screen=explore] .camera-action{min-width:72px;min-height:64px;padding:8px}
+#app[data-screen=explore] .camera-action .atlas-icon{width:26px;height:26px;filter:drop-shadow(0 1px 3px #0009)}
+#app[data-screen=explore] .capture-control{gap:7px}
+#app[data-screen=explore] .capture-control .shut{width:76px;height:76px;border:4px solid #fff;background:transparent;box-shadow:inset 0 0 0 4px #ffffffbb,inset 0 0 0 34px var(--acc),0 1px 8px #0008}
+#app[data-screen=explore] .capture-control .shut:disabled{opacity:.45}
+#app[data-screen=explore] .atlas-view[data-state=live]~.atlas-controls .camera-action,
+#app[data-screen=explore] .atlas-view[data-state=starting]~.atlas-controls .camera-action{color:#fff}
+#app[data-screen=explore] .atlas-view[data-state=unavailable]~.atlas-controls .camera-action,
+#app[data-screen=explore] .atlas-view[data-state=unavailable]~.atlas-controls .capture-control{color:#f6f4eb}
+#app[data-screen=explore] .atlas-view[data-state=unavailable]~.atlas-controls .capture-control .shut{border-color:#f6f4eb}
+#app[data-screen=explore] .atlas-view[data-state=unavailable]~.atlas-controls .capture-control .shut{box-shadow:inset 0 0 0 4px #f6f4ebbb,inset 0 0 0 34px var(--acc),0 1px 8px #0008}
+@media(min-width:721px) and (min-height:561px){
+ #app[data-screen=explore]{width:100%;max-width:none;padding:0}
+ #app[data-screen=explore] #scr{border-radius:0;background:transparent}
+ #app[data-screen=explore] .atlas-controls{max-width:none;align-self:stretch}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:540px){
+ #app[data-screen=explore] .explore-shell{flex-direction:column}
+ #app[data-screen=explore] .atlas-controls{left:0;right:0;bottom:0;width:100%;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr;padding:4px 16px calc(6px + env(safe-area-inset-bottom,0px))}
+ #app[data-screen=explore] .capture-control .shut{width:52px;height:52px}
+}

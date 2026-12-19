@@ -165,20 +165,28 @@ function applyDexFilters() {
   if(empty) empty.hidden=shown>0;
   if(result) result.textContent=(dexFilter.habitat==="all" && dexFilter.status==="all") ? A.length+" species" : shown+" matching species";
 }
+// Use the same habitat scene for locked cards, clues and photo-free profiles.
+function habitatScene(a, photo=false) {
+  const habitat=a.h[0][1].toLowerCase();
+  const src=photo && S.p[a.id];
+  const image=typeof src==="string" && src.startsWith("data:image/jpeg;base64,");
+  return `<div class="wild-scene landscape-${habitat}" aria-hidden="true">
+    ${image?`<img src="${esc(src)}" alt="">`:`<i></i><i></i><i></i>${speciesCardIcon(a.id)}`}
+  </div>`;
+}
 function dexHTML() {
   const cell = a => {
     const found = S.f.includes(a.id);
     const n = String(A.indexOf(a)+1).padStart(2,"0");
-    const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
     const habitats = a.h.map(x => x[1].toLowerCase()).join(",");
-    const photo = S.p[a.id];
-    const hasPhoto = found && typeof photo==="string" && photo.startsWith("data:image/jpeg;base64,");
-    const art = hasPhoto ? '<img src="' + esc(photo) + '" alt="">' : '<div class="atlas-card-glyph">' + speciesCardIcon(a.id) + '</div>';
-    return '<button class="atlas-cell'+(found?' discovered':' undiscovered')+'" data-habitats="'+esc(habitats)+'" data-status="'+(found?'discovered':'unseen')+'" aria-label="'+(found?esc(a.n):'Undiscovered species '+n+', view clue')+'" onclick="' +
-      (found ? "bio('"+a.id+"',false)" : "hint('"+a.id+"')") + '">' +
-      '<div class="atlas-cell-meta"><span>'+n+'</span>'+atlasIcon(found?'book':'lock')+'</div>' +
-      '<div class="atlas-card-art habitat-'+habitat+'">'+art+'</div>' +
-      '<div class="atlas-cell-name">'+(found?esc(a.n):'Undiscovered')+'</div></button>';
+    const action=found?`bio('${a.id}',false)`:`hint('${a.id}')`;
+    const label=found?esc(a.n):`Undiscovered species ${n}, ${esc(a.h[0][1])}, view clue`;
+    return `<button class="atlas-cell ${found?'discovered':'undiscovered'}" data-habitats="${esc(habitats)}"
+      data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
+      ${habitatScene(a,found)}
+      <span class="plate-no">#${n}</span>
+      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock')}</span>
+    </button>`;
   };
   const secs = TIER_ORDER.map(t=>{
     const l=A.filter(a=>a.r===t); if(!l.length) return "";
@@ -453,7 +461,10 @@ function bio(id, nw, fromProfile=false) {
 }
 function hint(id) {
   const a = byId(id); if(!a) return;
-  modal('<div class="atlas-clue-art">' + speciesCardIcon(a.id) + '</div><h2>Undiscovered species</h2><p>' + esc(a.i) + '</p>', "Got it");
+  modal(`<div class="wild-clue">${habitatScene(a)}</div>
+    <h2>${esc(a.h[0][1])} clue</h2><p>${esc(a.i)}</p>
+    <small>Observe from a distance. Never approach a nest or den.</small>`, "Got it");
+
 }
 function modal(h, b) {
   if (activeModalClose) activeModalClose(false);

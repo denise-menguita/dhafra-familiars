@@ -588,3 +588,11 @@ button:disabled{cursor:not-allowed}
 }
 
 @media(max-width:759px) and (min-height:681px){.welcome-wild{height:clamp(220px,38dvh,360px);aspect-ratio:auto}}
+.wild-print{display:block;aspect-ratio:1;width:100%;background-image:url("assets/wildlife.png");background-size:400% 500%;background-repeat:no-repeat}
+.atlas-cell.discovered .wild-print{aspect-ratio:1;background-size:400% 500%}
+.atlas-grid .wild-scene{aspect-ratio:1}
+.specimen-image:has(#guide-art:not([hidden])){aspect-ratio:1;max-width:340px;width:calc(100% - 32px);justify-self:center}
+#guide-art{position:absolute;inset:0}
+#guide-art small{position:absolute;bottom:8px;right:8px;background:#12241edb;color:white;padding:3px 7px;border-radius:5px}
+.plate-switch{justify-self:center;color:var(--acc);background:none;border:0;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
+.orb .wild-print{border-radius:50%}

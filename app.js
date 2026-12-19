@@ -125,7 +125,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const byId = id => A.find(a => a.id === id);
 const ic = a => a.map(x => "<div><span>" + x[0] + "</span>" + x[1] + "</div>").join("");
-const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : '<span class="animal-mark">' + a.e + '</span>') + "</div>";
+const orb = (a, cls) => '<div class="orb ' + (cls || "") + '">' + (typeof S.p[a.id] === "string" && S.p[a.id].startsWith("data:image/jpeg;base64,") ? '<img alt="' + esc(a.n) + '" src="' + esc(S.p[a.id]) + '">' : portraitArt(a)) + "</div>";
 
 /* Field catalogue. Filters affect visibility only, never saved discoveries. */
 const TIER_ORDER = ["Common", "Uncommon", "Rare", "Legendary"];
@@ -166,7 +166,42 @@ function applyDexFilters() {
   if(result) result.textContent=(dexFilter.habitat==="all" && dexFilter.status==="all") ? A.length+" species" : shown+" matching species";
 }
 // Use the same habitat scene for locked cards, clues and photo-free profiles.
+// Fixed atlas order: sorting the catalogue must never change an animal's artwork.
+const plateIds = [
+  "arabian_oryx",
+  "arabian_sand_gazelle",
+  "sand_cat",
+  "ruppells_fox",
+  "arabian_red_fox",
+  "indian_crested_porcupine",
+  "egyptian_spiny_tailed_lizard",
+  "desert_monitor",
+  "asian_houbara_bustard",
+  "sooty_falcon",
+  "greater_flamingo",
+  "osprey",
+  "socotra_cormorant",
+  "desert_eagle_owl",
+  "peregrine_falcon",
+  "dugong",
+  "indian_ocean_humpback_dolphin",
+  "indo_pacific_bottlenose_dolphin",
+  "hawksbill_turtle",
+  "green_turtle"
+];
+function portraitArt(a) {
+  const i=plateIds.indexOf(a.id);
+  if(i<0) return speciesCardIcon(a.id);
+  return `<span class="wild-print" aria-hidden="true" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*25}%"></span>`;
+}
+function switchPlate(button) {
+  const photo=$("#personal-photo"), art=$("#guide-art");
+  photo.hidden=!photo.hidden;
+  art.hidden=!photo.hidden;
+  button.textContent=photo.hidden?"Show my photo":"Show illustration";
+}
 function habitatScene(a, photo=false) {
+  if(photo && plateIds.includes(a.id)) return portraitArt(a);
   const habitat=a.h[0][1].toLowerCase();
   const dusk=["arabian_sand_gazelle","ruppells_fox","desert_eagle_owl","desert_monitor","peregrine_falcon","osprey","green_turtle","dugong"].includes(a.id);
   const src=photo && S.p[a.id];
@@ -517,9 +552,8 @@ function bio(id, nw, fromProfile=false, before=null) {
   const hasPhoto = typeof photo === "string" && photo.startsWith("data:image/jpeg;base64,");
   const number = String(A.indexOf(a) + 1).padStart(2, "0");
   const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
-  const picture = hasPhoto
-    ? '<img src="' + esc(photo) + '" alt="Your discovery photo">'
-    : habitatScene(a);
+  const picture = `<div id="guide-art" ${hasPhoto?'hidden':''}>${portraitArt(a)}<small>Illustration</small></div>` +
+    (hasPhoto ? `<img id="personal-photo" src="${esc(photo)}" alt="Your discovery photo">` : "");
   if(nw || fromProfile) lastPlate=null;
   const backAction = fromProfile ? "show('profile')" : "returnToCollection()";
   const backLabel = fromProfile ? "Profile" : "Familiars";
@@ -528,7 +562,8 @@ function bio(id, nw, fromProfile=false, before=null) {
     '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
       '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
       '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
-      '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
+      (hasPhoto ? '<button class="plate-switch" onclick="switchPlate(this)">Show illustration</button>' : '') +
+    '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
     '</section>' +
     discoveryRibbon(before) +
     '<section class="atlas-protection"><div class="atlas-section-title">' + atlasIcon("shield") + '<h2>Observe responsibly</h2></div><p>' + esc(a.g) + '</p></section>' +

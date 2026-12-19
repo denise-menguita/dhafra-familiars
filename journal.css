@@ -109,3 +109,11 @@
  .book-switch button{transition:color .18s,border-color .18s}
  .faces button:hover{background:var(--coast-art)}
 }
+.journey .programme{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));padding:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:8px}
+.programme header,.programme p{grid-column:1/-1}
+.programme header{justify-content:start;align-items:center;gap:10px;color:var(--conserve)}
+.programme header svg{width:26px;height:26px}
+.programme h3{font:23px Georgia;margin:0}
+.programme p{line-height:1.5;color:var(--mut)}
+.programme label,.programme a{font-size:14px;font-weight:700}
+.programme:has(:checked){border-color:var(--conserve)}

@@ -92,7 +92,6 @@ body{background:var(--bg);font-weight:500}
 [hidden]{display:none!important}
 #app{max-width:560px;isolation:isolate}
 #app[data-screen=dex]{max-width:740px}
-#app[data-screen=explore]{max-width:540px}
 .c{padding:24px 20px 32px;gap:14px}
 h1,h2{letter-spacing:-.65px}
 h2{font-size:28px;line-height:1.15}
@@ -226,7 +225,6 @@ nav button.on{background:color-mix(in srgb,var(--acc) 16%,var(--card));color:var
 @media(max-width:350px){.atlas-grid{gap:8px}.atlas-result-line{flex-direction:column;align-items:flex-start}}
 
 /* The camera is a field observation instrument, not a decorative splash screen. */
-#app[data-screen=explore]{max-width:580px}
 .explore-shell{display:flex;flex-direction:column;flex:1;min-height:0;padding:16px 16px 0;gap:12px}
 .explore-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .explore-head h1{font-family:Georgia,'Times New Roman',serif;font-size:34px;font-weight:400;line-height:1.1;letter-spacing:-.5px}
@@ -399,8 +397,15 @@ button:disabled{cursor:not-allowed}
 .atlas-auth .privacy-consent>span{line-height:1.45}
 
 
-/* Full-bleed camera layout: status sits inside the lower-left of the viewfinder. */
-#app[data-screen=explore]{width:100%;max-width:none;margin:0}
+/* Keep controls within reach on wide displays. */
+#app[data-screen=explore]{width:100%;max-width:720px;margin-inline:auto}
+@media(min-width:721px) and (min-height:561px){
+ #app[data-screen=explore]{width:calc(100% - 40px);padding-block:clamp(12px,2.5vh,32px)}
+ #app[data-screen=explore] #scr{border-radius:20px 20px 0 0;background:var(--card)}
+ #app[data-screen=explore] nav{border-radius:0 0 20px 20px;box-shadow:none}
+ #app[data-screen=explore] .atlas-controls{max-width:540px;align-self:center}
+ #app[data-screen=explore] .shut{box-shadow:inset 0 0 0 5px var(--card),inset 0 0 0 40px var(--acc)}
+}
 #app[data-screen=explore] #scr{overflow:hidden}
 .explore-shell{padding:0;gap:0;width:100%;min-height:0}
 .atlas-view{width:100%;min-height:0;flex:1;border:0;border-radius:0}
@@ -517,3 +522,16 @@ button:disabled{cursor:not-allowed}
  .atlas-view .camera-indicator{bottom:4px}
 }
 
+
+/* In a short landscape viewport, reserve the full available height for video. */
+@media(orientation:landscape) and (max-height:500px) and (min-width:540px){
+ #app[data-screen=explore]{max-width:900px;padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
+ .explore-shell{flex-direction:row}
+ .explore-shell .atlas-view{width:auto;min-width:0}
+ .explore-shell .atlas-controls{width:88px;grid-template-columns:1fr;grid-template-rows:repeat(3,1fr);padding:4px;gap:0}
+ .atlas-controls .camera-action{min-height:44px;gap:3px}
+ .atlas-controls .capture-control{gap:3px}
+ .atlas-view .camera-indicator{font-size:11px;padding:5px 8px}
+ .atlas-view .atlas-rule{top:6px;padding:5px 10px}
+ .atlas-view[data-state=unavailable] .msg{max-height:calc(100% - 44px);top:56%}
+}

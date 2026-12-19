@@ -84,6 +84,7 @@ function profileHTML() {
         <p>${esc(e.note||'')}</p><button class="erase" onclick="eraseNote(this,'${a.id}')">Delete entry</button></div>`;
     }).join('') || '<p>Open a discovered animal in Familiars to record your first observation.</p>'}
     <button class="browse" onclick="show('dex')">Browse Familiars</button></section>
+    ${journey(found)}
   </article>`;
 }
 async function changeAvatar(select) {
@@ -104,4 +105,64 @@ async function eraseNote(button,id) {
   button.disabled=true;
   try { await storeBook(next); if(button.isConnected) show("profile"); }
   catch(e) { button.disabled=false; if(button.isConnected) $("#profile-status").textContent=e.message; }
+}
+const programmes=[
+  ["Green Citizens","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen"],
+  ["Sahim","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim"]
+];
+const lessons=[
+  ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animal’s space."],
+  ["What belongs in a public sighting report?",["A general region","The exact nest location"],0,"A broad region keeps sensitive sites private."],
+  ["The camera identifies a species. Is that proof?",["Yes, always","No, check field marks too"],1,"The model can confuse similar animals."]
+];
+function progressFor(found) {
+  const notes=found.filter(a=>book[a.id]?.note).length;
+  const quests=[
+    ["First sighting",found.length,1],["Field writer",notes,3],
+    ["Habitat explorer",new Set(found.flatMap(a=>a.h.map(h=>h[1]))).size,3],
+    ["Wildlife steward",lessons.filter((_,i)=>book["lesson"+i]).length,3]
+  ];
+  const xp=found.length*10 + programmes.filter((_,i)=>book["programme"+i]).length*25 +
+    quests.filter(([,n,target])=>n>=target).length*10;
+  return {xp,level:Math.min(10,1+Math.floor(xp/25)),quests};
+}
+function journey(found) {
+  const {xp,level,quests}=progressFor(found);
+  return `<section class="journey">
+    <div class="rank"><div><h2>Level ${level} <small>/ 10</small></h2><span>${xp} XP</span></div>
+    <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
+    <p>${level===10?'Highest level reached':(25-xp%25)+' XP to level '+(level+1)}</p></div>
+    <h2>Quests</h2><p>10 XP per species and 10 per completed quest</p>
+    ${quests.map(([name,n,target])=>`<div class="quest ${n>=target?'earned':''}"><span>${name}</span><strong>${n>=target?'Complete':n+' / '+target}</strong></div>`).join('')}
+    ${lessons.map(([q,answers,correct,why],i)=>`<details><summary>${esc(q)}</summary>
+      ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
+    <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
+    ${programmes.map(([title,url],i)=>`<div class="programme"><a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>
+    <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></div>`).join('')}
+  </section>`;
+}
+async function updateJourney(control,key,value) {
+  const before=progressFor(A.filter(a=>S.f.includes(a.id))).level;
+  control.disabled=true;
+  try {
+    await storeBook({...book,[key]:value});
+    if(!control.isConnected) return;
+    const offset=$("#scr").scrollTop;
+    show("profile");
+    $("#scr").scrollTop=offset;
+    const level=progressFor(A.filter(a=>S.f.includes(a.id))).level;
+    if(level>before) modal('<h2>Level '+level+' reached</h2><p>Your field guide is growing.</p>',"Continue");
+  } catch(e) {
+    control.disabled=false;
+    if(control.type==="checkbox") control.checked=!value;
+    if(control.isConnected) modal("<p>"+esc(e.message)+"</p>","Close");
+  }
+}
+function recordParticipation(input,i) { return updateJourney(input,"programme"+i,input.checked); }
+function answerLesson(button,i,j) {
+  if(j!==lessons[i][2]) {
+    button.parentElement.querySelector("output").textContent="Try again. "+lessons[i][3];
+    return;
+  }
+  return updateJourney(button,"lesson"+i,true);
 }

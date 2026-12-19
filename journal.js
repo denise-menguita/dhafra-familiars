@@ -60,8 +60,10 @@ async function saveEntry(event,id) {
   btn.disabled=true;
   out.textContent="Savingâ€¦";
   try {
+    const before=currentJourney();
     const entry={area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
+    if(form.isConnected) celebrate(before);
     out.textContent=account?"Saved to your account":"Saved on this device";
   } catch(e) { out.textContent=e.message; }
   finally { btn.disabled=false; }
@@ -169,8 +171,22 @@ function journey(found) {
     <label><input type="checkbox" onchange="recordParticipation(this,${i})" ${book['programme'+i]?'checked':''}> I participated</label></div>`).join('')}
   </section>`;
 }
+function currentJourney() {
+  return progressFor(A.filter(a=>S.f.includes(a.id)));
+}
+function celebrate(before) {
+  const {xp,level,quests}=currentJourney();
+  if(xp<=before.xp) return;
+  const earned=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t);
+  const title=level>before.level?'Level '+level+' reached':earned.length?'Badge earned':'Discovery saved';
+  const names=earned.map(([name])=>name).join(' · ');
+  modal(`<div class="award"><span>${atlasIcon(earned.length?'shield':'paw')}</span>
+    <h2>${title}</h2>${names?'<p>'+names+'</p>':''}<strong>+${xp-before.xp} XP</strong>
+    <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>
+    <small>${level===10?'Highest level reached':(25-xp%25)+' XP to level '+(level+1)}</small></div>`,"Continue");
+}
 async function updateJourney(control,key,value) {
-  const before=progressFor(A.filter(a=>S.f.includes(a.id))).level;
+  const before=currentJourney();
   control.disabled=true;
   try {
     await storeBook({...book,[key]:value});
@@ -185,8 +201,7 @@ async function updateJourney(control,key,value) {
       panel.querySelector("summary").focus({preventScroll:true});
     } else document.querySelectorAll(".programme input")[Number(key.slice(-1))].focus({preventScroll:true});
     $("#scr").scrollTop=offset;
-    const level=progressFor(A.filter(a=>S.f.includes(a.id))).level;
-    if(level>before) modal('<h2>Level '+level+' reached</h2><p>Your field guide is growing.</p>',"Continue");
+    celebrate(before);
   } catch(e) {
     control.disabled=false;
     if(control.type==="checkbox") control.checked=!value;

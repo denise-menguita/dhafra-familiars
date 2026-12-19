@@ -93,3 +93,19 @@
 .log-line p:empty{display:none}
 @media(max-width:365px){.book-switch svg{display:none}.stamp{gap:8px}.stamp strong{font-size:12px}.observation .orb{width:40px;height:40px}.identity{gap:10px}.identity h2{font-size:26px}}
 
+
+.award{width:100%;text-align:center;display:grid;justify-items:center;gap:10px}
+.award>span{display:grid;place-items:center;background:#f1cc81;color:#46371b;width:76px;height:76px;border-radius:50%;outline:1px dashed #896329;outline-offset:-6px}
+.award svg{width:38px}
+.award strong{color:var(--conserve);font-size:22px}
+.award small{color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes crest{0%{transform:scale(.48) rotate(-18deg);opacity:0}70%{transform:scale(1.08) rotate(4deg)}100%{transform:none;opacity:1}}
+ @keyframes trail{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+ .award>span{animation:crest 480ms ease-out both}
+ .ranger progress::-webkit-progress-value,.award progress::-webkit-progress-value{animation:trail 620ms cubic-bezier(.22,1,.36,1) both}
+ .book-page,.faces{animation:atlas-read 200ms ease-out both}
+ .stamp.earned>span{animation:crest 360ms ease-out}
+ .book-switch button{transition:color .18s,border-color .18s}
+ .faces button:hover{background:var(--coast-art)}
+}

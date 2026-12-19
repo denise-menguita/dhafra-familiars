@@ -165,20 +165,42 @@ function applyDexFilters() {
   if(empty) empty.hidden=shown>0;
   if(result) result.textContent=(dexFilter.habitat==="all" && dexFilter.status==="all") ? A.length+" species" : shown+" matching species";
 }
+// Use the same habitat scene for locked cards, clues and photo-free profiles.
+function habitatScene(a, photo=false) {
+  const habitat=a.h[0][1].toLowerCase();
+  const dusk=["arabian_sand_gazelle","ruppells_fox","desert_eagle_owl","desert_monitor","peregrine_falcon","osprey","green_turtle","dugong"].includes(a.id);
+  const src=photo && S.p[a.id];
+  const image=typeof src==="string" && src.startsWith("data:image/jpeg;base64,");
+  return `<div class="wild-scene landscape-${habitat}${dusk&&!image?" dusk":""}" aria-hidden="true">
+    ${image?`<img src="${esc(src)}" alt="">`:`<i></i><i></i><i></i>${speciesCardIcon(a.id)}`}
+  </div>`;
+}
+let lastPlate=null;
+function openPlate(id) {
+  lastPlate={id,scroll:$("#scr").scrollTop};
+  bio(id,false);
+}
+function returnToCollection() {
+  show("dex");
+  if(lastPlate) {
+    $("#scr").scrollTop=lastPlate.scroll;
+    $("#plate-"+lastPlate.id)?.focus({preventScroll:true});
+    lastPlate=null;
+  }
+}
 function dexHTML() {
   const cell = a => {
     const found = S.f.includes(a.id);
     const n = String(A.indexOf(a)+1).padStart(2,"0");
-    const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
     const habitats = a.h.map(x => x[1].toLowerCase()).join(",");
-    const photo = S.p[a.id];
-    const hasPhoto = found && typeof photo==="string" && photo.startsWith("data:image/jpeg;base64,");
-    const art = hasPhoto ? '<img src="' + esc(photo) + '" alt="">' : '<div class="atlas-card-glyph">' + speciesCardIcon(a.id) + '</div>';
-    return '<button class="atlas-cell'+(found?' discovered':' undiscovered')+'" data-habitats="'+esc(habitats)+'" data-status="'+(found?'discovered':'unseen')+'" aria-label="'+(found?esc(a.n):'Undiscovered species '+n+', view clue')+'" onclick="' +
-      (found ? "bio('"+a.id+"',false)" : "hint('"+a.id+"')") + '">' +
-      '<div class="atlas-cell-meta"><span>'+n+'</span>'+atlasIcon(found?'book':'lock')+'</div>' +
-      '<div class="atlas-card-art habitat-'+habitat+'">'+art+'</div>' +
-      '<div class="atlas-cell-name">'+(found?esc(a.n):'Undiscovered')+'</div></button>';
+    const action=found?`openPlate('${a.id}')`:`hint('${a.id}')`;
+    const label=found?esc(a.n):`Undiscovered species ${n}, ${esc(a.h[0][1])}, view clue`;
+    return `<button class="atlas-cell ${found?'discovered':'undiscovered'}" data-habitats="${esc(habitats)}"
+      id="${found?'plate-'+a.id:'clue-'+n}" data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
+      ${habitatScene(a,found)}
+      <span class="plate-no">#${n}</span>
+      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock',true)}</span>
+    </button>`;
   };
   const secs = TIER_ORDER.map(t=>{
     const l=A.filter(a=>a.r===t); if(!l.length) return "";
@@ -362,7 +384,7 @@ function exploreHTML() {
     '<div class="msg" id="cm">Waiting for camera accessâ€¦</div><div id="warn" class="warn" role="alert" aria-live="assertive"></div>' +
     '<div id="busy" role="status" aria-live="polite"><div class="scan-feedback">' + atlasIcon("scan") + '<strong>Identifying animal</strong><span>Checking the image against the species model</span></div></div>' +
     '<span class="camera-indicator" id="cam-status" role="status">Starting camera</span></div>' +
-    '<div class="ctl atlas-controls">'
+    '<div class="ctl atlas-controls">' +
     (CFG.upload ? '<button class="camera-action" onclick="$(\'#fu\').click()" aria-label="Upload photo">' + atlasIcon('upload') + '<span>Upload</span></button>' : '<span></span>') +
     '<div class="capture-control"><button id="sh" class="shut" onclick="snap()" aria-label="Take photo"></button><span>Capture</span></div>' +
     '<button class="camera-action" onclick="photoTips()" aria-label="Photo tips">' + atlasIcon('info') + '<span>Tips</span></button></div>' +
@@ -437,7 +459,7 @@ const ATLAS_ICONS = {
   camera: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/>',
   book: '<path d="M12 5v16M3 5c3-2 6-2 9 0 3-2 6-2 9 0v15c-3-2-6-2-9 0-3-2-6-2-9 0Z"/>'
 };
-const atlasIcon = name => '<svg class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
+const atlasIcon = (name, compact=false) => '<svg ' + (compact ? 'width="16" height="16" ' : "") + 'class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
 const DIET_ICONS = {'Plants':'leaf','Rodents':'paw','Lizards':'reptile','Insects':'insect','Small mammals':'paw','Birds':'bird','Fruit':'fruit','Roots':'seed','Bark':'leaf','Eggs':'egg','Seeds':'seed','Crustaceans':'shell','Algae':'leaf','Fish':'fish','Hares':'paw','Reptiles':'reptile','Seagrass':'leaf','Squid':'squid','Sponges':'shell'};
 function atlasItems(values, habitat) {
   return values.map(x => '<span class="atlas-trait">' + atlasIcon(habitat ? x[1].toLowerCase() : DIET_ICONS[x[1]]) + '<span>' + esc(x[1]) + '</span></span>').join('');
@@ -450,7 +472,15 @@ function profileTab(tab) {
   });
   document.querySelectorAll('.atlas-panel').forEach(panel => {panel.hidden = panel.dataset.tab !== tab;});
 }
-function bio(id, nw, fromProfile=false) {
+function discoveryRibbon(before) {
+  if(!before) return "";
+  const {xp,level,quests}=currentJourney();
+  const wins=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t).map(([name])=>name);
+  if(level>before.level) wins.unshift("Level "+level+" reached");
+  return `<div class="discovery-ribbon" role="status">${atlasIcon("shield")}
+    <strong>+${xp-before.xp} XP</strong><span>${wins.length?wins.join(' · '):S.f.length+' of '+A.length+' species found'}</span></div>`;
+}
+function bio(id, nw, fromProfile=false, before=null) {
   if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = "bio";
   const a = byId(id);
@@ -463,30 +493,35 @@ function bio(id, nw, fromProfile=false) {
   const habitat = a.h[0]?.[1]?.toLowerCase() || "desert";
   const picture = hasPhoto
     ? '<img src="' + esc(photo) + '" alt="Your discovery photo">'
-    : '<div class="atlas-no-photo">' + atlasIcon('camera') + '<span>No discovery photo on this device</span></div>';
-  const backTo = fromProfile ? "profile" : "dex";
+    : habitatScene(a);
+  if(nw || fromProfile) lastPlate=null;
+  const backAction = fromProfile ? "show('profile')" : "returnToCollection()";
   const backLabel = fromProfile ? "Profile" : "Familiars";
   $("#scr").innerHTML = '<article class="atlas-profile">' +
-    '<header class="atlas-top"><button class="atlas-back" onclick="show(\'' + backTo + '\')">' + atlasIcon('back') + backLabel + '</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
+    '<header class="atlas-top"><button class="atlas-back" onclick="' + backAction + '">' + atlasIcon('back') + backLabel + '</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
     '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
       '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
       '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
       '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
     '</section>' +
+    discoveryRibbon(before) +
     '<section class="atlas-protection"><div class="atlas-section-title">' + atlasIcon("shield") + '<h2>Observe responsibly</h2></div><p>' + esc(a.g) + '</p></section>' +
-    fieldEntry(a) +
     '<div class="atlas-tabs" aria-label="Species information">' +
     '<button class="atlas-tab is-current" data-tab="profile" aria-pressed="true" onclick="profileTab(\'profile\')">Overview</button>' +
     (facts.length ? '<button class="atlas-tab" data-tab="facts" aria-pressed="false" onclick="profileTab(\'facts\')">Fun facts <span>' + facts.length + '</span></button>' : '') + '</div>' +
     '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Known habitat in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
     (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
-    '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : backTo) + '\')">' + (nw ? "Keep exploring" : "Back to " + backLabel) + '</button></article>';
+    fieldEntry(a) +
+    '<button class="btn atlas-continue" onclick="' + (nw ? "show('explore')" : backAction) + '">' + (nw ? "Keep exploring" : "Back to " + backLabel) + '</button></article>';
   $("#scr").scrollTop = 0;
   focusScreenHeading();
 }
 function hint(id) {
   const a = byId(id); if(!a) return;
-  modal('<div class="atlas-clue-art">' + speciesCardIcon(a.id) + '</div><h2>Undiscovered species</h2><p>' + esc(a.i) + '</p>', "Got it");
+  modal(`<div class="wild-clue">${habitatScene(a)}</div>
+    <h2>${esc(a.h[0][1])} clue</h2><p>${esc(a.i)}</p>
+    <small>Observe from a distance. Never approach a nest or den.</small>`, "Got it");
+
 }
 function modal(h, b) {
   if (activeModalClose) activeModalClose(false);
@@ -698,8 +733,7 @@ async function shoot(c, upload) {
           return;
         }
       }
-      busy = false; bio(r.id, nw);
-      if (nw) celebrate(before);
+      busy = false; bio(r.id, nw, false, nw ? before : null);
       return;
     }
     modal("<h2>No match found</h2><p>Try another clear photo taken from a safe distance. Never move closer just to get a match.</p>", "Try again");

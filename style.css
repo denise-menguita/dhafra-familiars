@@ -654,3 +654,11 @@ button:disabled{cursor:not-allowed}
  .atlas-cell .wild-print{transition:transform .32s ease}
  @media(hover:hover){.atlas-cell:hover .wild-print{transform:scale(1.045)}}
 }
+
+
+/* No-clear-match dialog: a little extra breathing room without a tall empty gap. */
+.mc.no-match{gap:20px;padding:24px;max-width:360px}
+.mc.no-match .tip-mark{margin-bottom:2px}
+.mc.no-match h2{margin:0}
+.mc.no-match p{margin:0;line-height:1.6}
+.mc.no-match .modal-confirm{margin-top:4px;min-height:50px}

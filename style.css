@@ -419,3 +419,13 @@ button:disabled{cursor:not-allowed}
  .discovery-ribbon{animation:atlas-read .34s .42s ease-out both}
 }
 
+
+.landscape-desert.dusk{background:radial-gradient(circle at 28% 38%,#ffe3bc 0 9%,transparent 9.6%),linear-gradient(#867a98,#ef9e7e 56%);--far:#bd6d5a;--mid:#864652;--near:#4b3546}
+.landscape-coast.dusk{background:radial-gradient(circle at 30% 41%,#fff3cd 0 9%,transparent 9.6%),linear-gradient(#ab9396,#ffc89a 55%,#6d9e9b 55%,#305464);--far:#42636a;--mid:#dda37a;--near:#263f48}
+.landscape-sea.dusk{background:repeating-linear-gradient(65deg,#ddf4ff19 0 6%,transparent 9% 17%),linear-gradient(#78bacf,#43568a);--mid:#334e79;--near:#203659}
+.dusk i{scale:-1 1;left:auto;right:-57%}
+.dusk i:nth-child(2){left:auto;right:-16%}
+.dusk i:nth-child(3){left:auto;right:-42%}
+.dusk .animal-mark{transform:scaleX(-1)}
+.atlas-cell:hover .dusk .animal-mark{transform:scale(-1.09,1.09)}
+

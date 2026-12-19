@@ -168,21 +168,35 @@ function applyDexFilters() {
 // Use the same habitat scene for locked cards, clues and photo-free profiles.
 function habitatScene(a, photo=false) {
   const habitat=a.h[0][1].toLowerCase();
+  const dusk=["arabian_sand_gazelle","ruppells_fox","desert_eagle_owl","desert_monitor","peregrine_falcon","osprey","green_turtle","dugong"].includes(a.id);
   const src=photo && S.p[a.id];
   const image=typeof src==="string" && src.startsWith("data:image/jpeg;base64,");
-  return `<div class="wild-scene landscape-${habitat}" aria-hidden="true">
+  return `<div class="wild-scene landscape-${habitat}${dusk&&!image?" dusk":""}" aria-hidden="true">
     ${image?`<img src="${esc(src)}" alt="">`:`<i></i><i></i><i></i>${speciesCardIcon(a.id)}`}
   </div>`;
+}
+let lastPlate=null;
+function openPlate(id) {
+  lastPlate={id,scroll:$("#scr").scrollTop};
+  bio(id,false);
+}
+function returnToCollection() {
+  show("dex");
+  if(lastPlate) {
+    $("#scr").scrollTop=lastPlate.scroll;
+    $("#plate-"+lastPlate.id)?.focus({preventScroll:true});
+    lastPlate=null;
+  }
 }
 function dexHTML() {
   const cell = a => {
     const found = S.f.includes(a.id);
     const n = String(A.indexOf(a)+1).padStart(2,"0");
     const habitats = a.h.map(x => x[1].toLowerCase()).join(",");
-    const action=found?`bio('${a.id}',false)`:`hint('${a.id}')`;
+    const action=found?`openPlate('${a.id}')`:`hint('${a.id}')`;
     const label=found?esc(a.n):`Undiscovered species ${n}, ${esc(a.h[0][1])}, view clue`;
     return `<button class="atlas-cell ${found?'discovered':'undiscovered'}" data-habitats="${esc(habitats)}"
-      data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
+      id="${found?'plate-'+a.id:'clue-'+n}" data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
       ${habitatScene(a,found)}
       <span class="plate-no">#${n}</span>
       <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock')}</span>
@@ -447,10 +461,11 @@ function bio(id, nw, fromProfile=false, before=null) {
   const picture = hasPhoto
     ? '<img src="' + esc(photo) + '" alt="Your discovery photo">'
     : habitatScene(a);
-  const backTo = fromProfile ? "profile" : "dex";
+  if(nw || fromProfile) lastPlate=null;
+  const backAction = fromProfile ? "show('profile')" : "returnToCollection()";
   const backLabel = fromProfile ? "Profile" : "Familiars";
   $("#scr").innerHTML = '<article class="atlas-profile">' +
-    '<header class="atlas-top"><button class="atlas-back" onclick="show(\'' + backTo + '\')">' + atlasIcon('back') + backLabel + '</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
+    '<header class="atlas-top"><button class="atlas-back" onclick="' + backAction + '">' + atlasIcon('back') + backLabel + '</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
     '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
       '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
       '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
@@ -464,7 +479,7 @@ function bio(id, nw, fromProfile=false, before=null) {
     '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Known habitat in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
     (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
     fieldEntry(a) +
-    '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : backTo) + '\')">' + (nw ? "Keep exploring" : "Back to " + backLabel) + '</button></article>';
+    '<button class="btn atlas-continue" onclick="' + (nw ? "show('explore')" : backAction) + '">' + (nw ? "Keep exploring" : "Back to " + backLabel) + '</button></article>';
   $("#scr").scrollTop = 0;
   focusScreenHeading();
 }

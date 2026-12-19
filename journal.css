@@ -152,3 +152,7 @@
  .discovery-ribbon{animation:atlas-read .34s .42s ease-out both,save-pulse .55s .65s ease-out}
  .field-entry button:active,.entry-actions button:active,.atlas-auth button.btn:active,.modal-confirm:active{transform:scale(.98)}
 }
+.sighting{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:var(--coast-art);color:var(--coast-ink)}
+.sighting svg{width:28px;flex:none}
+.sighting strong{display:block;font:21px Georgia;margin-top:5px}
+.sighting small{color:inherit}

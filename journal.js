@@ -9,6 +9,49 @@ function confirmChange(message) {
 }
 // Only coarse, player-chosen areas. Never infer the sighting from the device or photo.
 const areas = ["Liwa", "Madinat Zayed", "Ghayathi", "Ruwais", "Al Mirfa", "Al Sila", "Dalma Island", "Sir Bani Yas Island", "Other Al Dhafra coast", "Other Al Dhafra desert", "Offshore waters", "Outside Al Dhafra"];
+// Approximate town centres, not boundaries or wildlife coordinates.
+const centres=[
+  ["Liwa",23.14,53.79],["Madinat Zayed",23.65,53.71],["Ghayathi",23.84,52.81],
+  ["Ruwais",24.11,52.73],["Al Mirfa",24.09,53.49],["Al Sila",24.06,51.77],
+  ["Dalma Island",24.48,52.31],["Sir Bani Yas Island",24.33,52.60],
+  ["Ras Al Khaimah, UAE",25.79,55.94],["Abu Dhabi, UAE",24.45,54.38],
+  ["Dubai, UAE",25.2,55.27],["Sharjah, UAE",25.35,55.4],["Ajman, UAE",25.4,55.51],
+  ["Al Ain, UAE",24.21,55.75],["Fujairah, UAE",25.13,56.33],
+  ["Umm Al Quwain, UAE",25.56,55.55],["George Town, Penang, Malaysia",5.41,100.33]
+];
+for(const [name] of centres) if(!areas.includes(name)) areas.push(name);
+function nearbyArea({latitude,longitude,accuracy}) {
+  if(!Number.isFinite(accuracy)||accuracy>5000)return "";
+  let nearest="", limit=18;
+  for(const [name,lat,lon] of centres){
+    const km=111*Math.hypot(latitude-lat,(longitude-lon)*Math.cos(lat*Math.PI/180));
+    if(km+accuracy/1000<limit){limit=km;nearest=name;}
+  }
+  return nearest;
+}
+function locateCapture(){
+  return new Promise(resolve=>{
+    try{
+      navigator.geolocation.getCurrentPosition(
+        pos=>resolve(nearbyArea(pos.coords)),
+        ()=>resolve(""),{maximumAge:0,timeout:9000,enableHighAccuracy:false});
+    }catch{resolve("");}
+  });
+}
+function showPlace(request){
+  const status=$("#place-status"), area=$("#area"), form=area.form;
+  area.value="";
+  form.dataset.taken=request.date;
+  let changed=false;
+  const override=()=>{changed=true;status.textContent=area.value||"Not recorded";};
+  area.addEventListener("change",override);
+  form.addEventListener("submit",override);
+  request.place.then(name=>{
+    if(!status.isConnected||changed)return;
+    area.value=name||"";
+    status.textContent=name?"Near "+name:"No automatic match. Choose an area below.";
+  });
+}
 let book = {}, revision = 0, bookReady = true, writing = false;
 const guestBook = "dhafra:guest-book";
 function guestNotes() {
@@ -49,12 +92,13 @@ async function storeBook(next) {
     throw Error("Not saved. Copy any text, check your connection and reload to get the latest changes.");
   } finally { writing = false; }
 }
-function fieldEntry(a) {
+function fieldEntry(a, capture) {
   const area = book[a.id]?.area;
   return `<form class="field-entry" onsubmit="saveEntry(event,'${a.id}')">
+    ${capture?`<div class="sighting">${atlasIcon("pin")}<div><small>Photographed &middot; ${esc(capture.date)}</small><strong id="place-status" role="status">Finding nearby area...</strong></div></div>`:""}
     <label for="area">${atlasIcon('pin')} Where did you see it?</label>
     <select id="area" name="area"><option value="">Not recorded</option>${areas.map(x=>`<option ${x===area?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <small>Optional. Choose a general area, not an exact wildlife location.</small>
+    <small>Check the area before saving. Saving replaces this species’ previous entry.</small>
     <label for="note">Field journal</label>
     <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(book[a.id]?.note || "")}</textarea>
     <small>Leave out exact locations and personal details.</small>
@@ -68,10 +112,10 @@ async function saveEntry(event,id) {
   const out=form.querySelector("output"), btn=form.querySelector("button");
   btn.disabled=true;
   btn.textContent="Saving...";
-  out.textContent="Saving…";
+  out.textContent="Savingâ€¦";
   try {
     const before=currentJourney();
-    const entry={area,note:values.get("note").trim(),edited:new Date().toISOString()};
+    const entry={taken:form.dataset?.taken||book[id]?.taken||"",area,note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
     if(form.isConnected) { celebrate(before); confirmChange(account?"Entry saved to account":"Entry saved on this device"); }
     out.textContent=account?"Saved to your account":"Saved on this device";
@@ -117,7 +161,7 @@ function fieldPassport(entries) {
   const sheets=entries.map(a=>{
     const e=book[a.id], visible=S.f.includes(a.id);
     return `<article class="folio" hidden>
-      <div class="folio-top"><time>Edited ${esc(String(e.edited||"").slice(0,10))}</time>
+      <div class="folio-top"><time>${e.taken?"Photographed "+esc(e.taken):"Edited "+esc(String(e.edited||"").slice(0,10))}</time>
       ${visible?`<span class="seal">${atlasIcon(a.h[0][1].toLowerCase())}${esc(a.h[0][1])}</span>`:""}</div>
       ${visible?`<button class="species-link" onclick="bio('${a.id}',false,true)">${orb(a)}<span>${esc(a.n)}<em>${esc(a.s||"")}</em></span></button>`:"Archived entry"}
       <div class="folio-place">${atlasIcon("pin")} ${esc(e.area||"Area not recorded")}</div>
@@ -196,12 +240,41 @@ async function eraseNote(button,id) {
   try { await storeBook(next); if(button.isConnected) { show("profile"); confirmChange("Entry deleted"); } }
   catch(e) { button.disabled=false; if(button.isConnected) $("#profile-status").textContent=e.message; }
 }
-const programmes=[
-  ["Green Citizens","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen"],
-  ["Sahim","https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim"]
+
+const programmes = [
+  [
+    "Green Citizens",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Green-Citizen",
+    "Find ways to volunteer for local conservation projects.",
+    "participation"
+  ],
+  [
+    "Sahim",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Sahim",
+    "Explore how to contribute your wildlife observations to citizen science.",
+    "participation"
+  ],
+  [
+    "Murshed Youth Rangers",
+    "https://www.ead.gov.ae/en/Join-the-Movement/Communities/Volunteer-with-Us/Murshed",
+    "A youth programme that helps young people aged 14â€“17 learn about wildlife and environmental conservation. Places are selected through eligible schools and programmes.",
+    "participation"
+  ],
+  [
+    "Emirates Nature-WWF",
+    "https://connectwithnature.ae/",
+    "Explore nature activities, citizen-science projects, conservation events and other ways to support the UAE's environment.",
+    "participation"
+  ],
+  [
+    "Wildlife Rescue",
+    "https://thenationalaquarium.ae/wildlife-rescue/",
+    "Help protect wildlife by reporting injured animals or environmental emergencies in Abu Dhabi. Call 800 500 or 054 177 0543.",
+    "report"
+  ]
 ];
 const lessons=[
-  ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animal’s space."],
+  ["Your photo is blurry. What now?",["Step closer","Crop the photo you already took"],1,"Cropping preserves the animalâ€™s space."],
   ["What belongs in a public sighting report?",["A general region","The exact nest location"],0,"A broad region keeps sensitive sites private."],
   ["The camera identifies a species. Is that proof?",["Yes, always","No, check field marks too"],1,"The model can confuse similar animals."]
 ];
@@ -229,7 +302,7 @@ function journey(found) {
     ${lessons.map(([q,answers,correct,why],i)=>`<details id="lesson${i}"><summary>${esc(q)}</summary>
       ${book['lesson'+i]?'Complete. '+esc(why):answers.map((label,j)=>`<button onclick="answerLesson(this,${i},${j})">${esc(label)}</button>`).join('')}<output role="status"></output></details>`).join('')}
   </section><section class="journey book-page" hidden>
-    <h2>Volunteer programmes</h2><p>Self-reported participation · 25 XP per programme</p>
+    <h2>Volunteer programmes</h2><p>Self-reported participation Â· 25 XP per programme</p>
     ${programmes.map(([title,url],i)=>`<article class="programme">
       <header>${atlasIcon(i?'book':'leaf')}<h3>${title}</h3></header>
       <p>${i?'Explore how to contribute your wildlife observations to citizen science.':'Find ways to volunteer for local conservation projects.'}</p>
@@ -245,7 +318,7 @@ function celebrate(before) {
   if(xp<=before.xp) return;
   const earned=quests.filter(([,n,t],i)=>n>=t && before.quests[i][1]<t);
   const title=level>before.level?'Level '+level+' reached':earned.length?'Badge earned':'Discovery saved';
-  const names=earned.map(([name])=>name).join(' � ');
+  const names=earned.map(([name])=>name).join(' ï¿½ ');
   modal(`<div class="award"><span>${atlasIcon(earned.length?'shield':'paw')}</span>
     <h2>${title}</h2>${names?'<p>'+names+'</p>':''}<strong>+${xp-before.xp} XP</strong>
     <progress aria-label="Level progress" max="25" value="${level===10?25:xp%25}"></progress>

@@ -425,7 +425,7 @@ function authHTML(signup) {
 /* ---------- Camera interface ---------- */
 function photoTips() {
   modal('<div class="tip-mark">' + atlasIcon('shield') + '</div><h2>Observe responsibly</h2><p>' +
-    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate.</p>' + matchHelp(), 'Got it');
+    esc(TIP) + '</p><p>Keep your distance and never chase or disturb an animal. Distance estimates are approximate. Live capture asks for location to suggest a nearby area on this device. You can deny it and still take photos.</p>' + matchHelp(), 'Got it');
 }
 function exploreHTML() {
   return '<div class="explore-shell">' +
@@ -552,7 +552,7 @@ function glints() {
   return '<span class="glints" aria-hidden="true">'+Array.from({length:12},(_,i)=>
     `<i style="--angle:${i*30}deg;--delay:${200+(i%4)*55}ms"></i>`).join("")+'</span>';
 }
-function bio(id, nw, fromProfile=false, before=null) {
+function bio(id, nw, fromProfile=false, before=null, capture=null) {
   if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = "bio";
   const a = byId(id);
@@ -585,7 +585,7 @@ function bio(id, nw, fromProfile=false, before=null) {
     (facts.length ? '<button class="atlas-tab" data-tab="facts" aria-pressed="false" onclick="profileTab(\'facts\')">Fun facts <span>' + facts.length + '</span></button>' : '') + '</div>' +
     '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Known habitat in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
     (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
-    fieldEntry(a) +
+    fieldEntry(a,capture) +
     '<button class="btn atlas-continue" onclick="' + (nw ? "show('explore')" : backAction) + '">' + (nw ? "Keep exploring" : "Back to " + backLabel) + '</button></article>';
   $("#scr").scrollTop = 0;
   focusScreenHeading();
@@ -835,6 +835,7 @@ async function shoot(c, upload) {
   const bz=$("#busy");
   if(busy || !bz) return;
   const active=()=>bz.isConnected && (account?.id || null)===owner;
+  const capture=upload?null:{date:new Date().toLocaleDateString("en-GB"),place:locateCapture()};
   busy=true;
   bz.style.display="grid";
   document.querySelectorAll(".atlas-controls button").forEach(btn=>btn.disabled=true);
@@ -866,7 +867,27 @@ async function shoot(c, upload) {
         return;
       }
     }
-    if(active()) bio(r.id,nw,false,nw?before:null);
+    if(active()){
+      const start=preview.getBoundingClientRect();
+      bio(r.id,nw,false,nw?before:null,capture);
+      // Animate the actual frame, not a previous discovery thumbnail.
+      const target=$(".specimen-image");
+      if(!nw && $("#personal-photo")) $("#personal-photo").src=thumb(c);
+      if(!matchMedia("(prefers-reduced-motion: reduce)").matches && target.animate){
+        const end=target.getBoundingClientRect();
+        const x=start.left+start.width/2-end.left-end.width/2;
+        const y=start.top+start.height/2-end.top-end.height/2;
+        target.animate([
+          {transform:`translate(${x}px,${y}px) scale(${start.width/end.width}) rotate(-5deg)`,borderRadius:"48px"},
+          {transform:"translateY(-5px) scale(1.02)",offset:.78},
+          {transform:"none"}
+        ],{duration:610,easing:"cubic-bezier(.22,.72,.23,1)"});
+      }
+      if(capture){
+        $(".specimen-card").after($(".sighting"));
+        showPlace(capture);
+      }
+    }
   } catch {
     if(active()) modal("<h2>Scan interrupted</h2><p>Check your connection and try the photo again.</p>", "Got it");
   } finally {

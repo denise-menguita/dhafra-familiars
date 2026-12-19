@@ -141,3 +141,7 @@
 .folio p{white-space:pre-wrap;overflow-wrap:anywhere;font:17px/28px Georgia;background:repeating-linear-gradient(transparent 0 27px,#83765440 27px 28px);margin:14px 0;flex:1}
 .folio .erase{color:#84372a;font-size:13px;align-self:end}
 .notebook button:focus-visible{outline:3px solid #de963d;outline-offset:2px}
+.sighting{display:flex;align-items:center;gap:14px;padding:16px;border-radius:12px;background:var(--coast-art);color:var(--coast-ink)}
+.sighting svg{width:28px;flex:none}
+.sighting strong{display:block;font:21px Georgia;margin-top:5px}
+.sighting small{color:inherit}

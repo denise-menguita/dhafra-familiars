@@ -24,7 +24,7 @@ Dhafra Familiars pairs camera identification with species-specific guidance. Pla
 
 ## Journal and progression
 
-The journal keeps one editable entry per species, not a GPS track. The date shown is the UTC edit date. No GPS or photo metadata is used to assign locations. Do not enter exact locations or sensitive information in notes. Resetting discoveries keeps journal entries, which can be deleted separately. Guest records are shared within the current browser profile; they do not migrate on signup.
+The journal keeps one editable entry per species, not a GPS track. The date shown is the UTC edit date. Live captures request browser location once per shot. A small offline list suggests nearby towns within about 18 km; this is not a boundary check. Coordinates are not stored or sent by the app. Review the area before saving. Denied access, unsupported areas and uploads allow manual selection. Do not enter exact locations or sensitive information in notes. Resetting discoveries keeps journal entries, which can be deleted separately. Guest records are shared within the current browser profile; they do not migrate on signup.
 
 Level 1 starts at 0 XP. Each 25 XP adds a level up to 10. Each unique discovery earns 10 XP, each completed quest 10 XP and each of the two self-reported programmes 25 XP. Totals are recalculated from current records, so removing a record can lower the level. No points depend on proximity.
 

@@ -2,6 +2,8 @@
 
 Tatweer Hackathon Edition 2 · Track 1: Environment
 
+Dhafra Familiars is a mobile wildlife discovery game inspired by Pokemon Go which aims to encourage users to explore the outdoors and discover the animals in the UAE.
+
 ## The problem
 
 A visitor who spots an unfamiliar animal in Al Dhafra may move closer for a photograph without realising how that affects wildlife. Finding a species name is only part of the answer. What should the visitor do next?

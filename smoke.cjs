@@ -22,6 +22,19 @@ for(const f of ['journal.js','app.js'])run(fs.readFileSync(f,'utf8'));
    if(label==='Random Animals') assert.equal(result,null);
    else assert.equal(animals.find(a=>a.id===result.id).n,label);
  }
+ // Boundary cases use the actual class order, not a hard-coded species index.
+ const named=c.labels.findIndex(label=>animals.some(a=>a.n===label));
+ const other=c.labels.indexOf("Random Animals");
+ assert.ok(named>=0 && other>=0);
+ const threshold=run('CFG.minConf');
+ for(const score of [threshold-0.001,threshold,threshold+0.001]){
+   c.scores=c.labels.map((_,i)=>i===named?score:i===other?1-score:0);
+   const result=run('classifyScores(scores,labels)');
+   assert.equal(result?.p??null,score<threshold?null:score);
+ }
+ assert.equal(run("classifyScores([0.99,0.01],['Unknown species',labels[0]])"),null);
+ assert.equal(run("classifyScores([Infinity],[labels[0]])"),null);
+ console.log("PASS: recognition threshold, unknown label and non-finite output");
  for(const bad of [[NaN],[1.1],[0.45],[],[1,0]]){
    c.bad=bad;
    assert.equal(run('classifyScores(bad,[labels[0]])'),null);

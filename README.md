@@ -1,5 +1,7 @@
 # Dhafra Familiars
 
+**[Judges: run the MVP, inspect evidence and see model limits](JUDGES.md)**
+
 Tatweer Hackathon Edition 2 · Track 1: Environment
 
 Dhafra Familiars is a mobile wildlife discovery game inspired by Pokemon Go which aims to encourage users to explore the outdoors and discover the animals in the UAE.

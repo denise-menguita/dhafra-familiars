@@ -84,6 +84,7 @@ function localWrite(key, value) {
 const guestKey = "df3guest";
 const photoKey = id => "df3photos:" + id;
 function loadGuest() {
+  guestNotes();
   // Never reuse another signed-in player's old device-wide progress.
   const legacy = localRead("df3", {});
   const guest = localRead(guestKey, legacy.u ? {} : legacy);
@@ -103,6 +104,7 @@ async function loadAccount(user) {
   if (error) throw error;
   const found = [...new Set(data.map(row => normalizeAnimalId(row.animal_id)).filter(id => byId(id)))];
   account = user;
+  await cloudNotes(user);
   const photos = localRead(photoKey(user.id), {});
   S = { f: found, u: user.email || "", p: Object.fromEntries(Object.entries(photos).filter(([id]) => found.includes(normalizeAnimalId(id))).map(([id, photo]) => [normalizeAnimalId(id), photo])) };
 }
@@ -436,10 +438,11 @@ function bio(id, nw) {
       '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
     '</section>' +
     '<section class="atlas-protection"><div class="atlas-section-title">' + atlasIcon("shield") + '<h2>Observe responsibly</h2></div><p>' + esc(a.g) + '</p></section>' +
+    fieldEntry(a) +
     '<div class="atlas-tabs" aria-label="Species information">' +
     '<button class="atlas-tab is-current" data-tab="profile" aria-pressed="true" onclick="profileTab(\'profile\')">Overview</button>' +
     (facts.length ? '<button class="atlas-tab" data-tab="facts" aria-pressed="false" onclick="profileTab(\'facts\')">Fun facts <span>' + facts.length + '</span></button>' : '') + '</div>' +
-    '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Where in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
+    '<section class="atlas-panel" data-tab="profile"><h2>About this animal</h2><p>' + esc(a.t) + '</p><div class="atlas-location"><div class="atlas-section-title">' + atlasIcon('pin') + '<h3>Known habitat in Al Dhafra</h3></div><p>' + esc(a.w) + '</p></div></section>' +
     (facts.length ? '<section class="atlas-panel" data-tab="facts" hidden><h2>Did you know?</h2><ul>' + facts.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>' : '') +
     '<button class="btn atlas-continue" onclick="show(\'' + (nw ? "explore" : "dex") + '\')">' + (nw ? "Keep exploring" : "Back to Familiars") + '</button></article>';
   $("#scr").scrollTop = 0;

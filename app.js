@@ -199,7 +199,7 @@ function dexHTML() {
       id="${found?'plate-'+a.id:'clue-'+n}" data-status="${found?'discovered':'unseen'}" aria-label="${label}" onclick="${action}">
       ${habitatScene(a,found)}
       <span class="plate-no">#${n}</span>
-      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock')}</span>
+      <span class="plate-caption">${found?esc(a.n):esc(a.h[0][1])+' clue'}${atlasIcon(found?'book':'lock',true)}</span>
     </button>`;
   };
   const secs = TIER_ORDER.map(t=>{
@@ -426,7 +426,7 @@ const ATLAS_ICONS = {
   camera: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="m8 6 2-3h4l2 3"/><circle cx="12" cy="13" r="3.5"/>',
   book: '<path d="M12 5v16M3 5c3-2 6-2 9 0 3-2 6-2 9 0v15c-3-2-6-2-9 0-3-2-6-2-9 0Z"/>'
 };
-const atlasIcon = name => '<svg class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
+const atlasIcon = (name, compact=false) => '<svg ' + (compact ? 'width="16" height="16" ' : "") + 'class="atlas-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ATLAS_ICONS[name] || ATLAS_ICONS.leaf) + '</svg>';
 const DIET_ICONS = {'Plants':'leaf','Rodents':'paw','Lizards':'reptile','Insects':'insect','Small mammals':'paw','Birds':'bird','Fruit':'fruit','Roots':'seed','Bark':'leaf','Eggs':'egg','Seeds':'seed','Crustaceans':'shell','Algae':'leaf','Fish':'fish','Hares':'paw','Reptiles':'reptile','Seagrass':'leaf','Squid':'squid','Sponges':'shell'};
 function atlasItems(values, habitat) {
   return values.map(x => '<span class="atlas-trait">' + atlasIcon(habitat ? x[1].toLowerCase() : DIET_ICONS[x[1]]) + '<span>' + esc(x[1]) + '</span></span>').join('');

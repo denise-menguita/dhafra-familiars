@@ -453,7 +453,7 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:no-preference){
  @keyframes sighting{from{opacity:.25;transform:scale(1.09);filter:saturate(.2)}to{opacity:1;transform:none;filter:none}}
  @keyframes imprint{from{opacity:0;transform:scale(1.2) rotate(-8deg)}to{opacity:1;transform:none}}
- .specimen-reveal .specimen-image :is(img,.wild-scene){animation:sighting .72s cubic-bezier(.22,1,.36,1) both}
+ .specimen-reveal .specimen-image :is(img,#guide-art){animation:sighting .72s cubic-bezier(.22,1,.36,1) both}
  .specimen-new{animation:imprint .27s .32s ease-out both}
  .discovery-ribbon{animation:atlas-read .34s .42s ease-out both}
 }
@@ -596,3 +596,29 @@ button:disabled{cursor:not-allowed}
 #guide-art small{position:absolute;bottom:8px;right:8px;background:#12241edb;color:white;padding:3px 7px;border-radius:5px}
 .plate-switch{justify-self:center;color:var(--acc);background:none;border:0;min-height:44px;font:inherit;font-weight:700;cursor:pointer}
 .orb .wild-print{border-radius:50%}
+.plate-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:0 12px}
+.plate-actions button{font-size:14px;padding:0 6px}
+.glints{display:none}
+@media(prefers-reduced-motion:reduce){
+ .plate-actions .replay{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .specimen-reveal .glints{display:block;position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:inline-size}
+ .glints i{position:absolute;left:50%;top:50%;width:11px;height:15px;opacity:0;background:#ffe29c;clip-path:polygon(50% 0,63% 38%,100% 50%,63% 62%,50% 100%,37% 62%,0 50%,37% 38%);animation:starlight .72s var(--delay) ease-out}
+ .glints i:nth-child(even){background:#fff9df;width:8px;height:10px}
+ @keyframes starlight{
+  0%{transform:rotate(var(--angle)) translateY(-12cqw) scale(.1)}
+  35%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--angle)) translateY(-44cqw) scale(1.3)}
+ }
+ .glints:after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,#fff2c74a 49%,transparent 65%);animation:glisten .9s ease-in-out both}
+ @keyframes glisten{from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+ .specimen-reveal .atlas-rarity{animation:imprint .32s .24s ease-out both}
+ .atlas-tab.is-current:after{animation:underline-in .18s ease-out}
+ @keyframes underline-in{from{transform:scaleX(.2)}to{transform:scaleX(1)}}
+ .atlas-collection,.atlas-profile,.passport{animation:atlas-read .2s ease-out}
+ .plate-switch,nav button{transition:transform .15s ease,background-color .18s ease,color .18s ease}
+ .plate-switch:active,nav button:active{transform:scale(.96)}
+ .atlas-cell .wild-print{transition:transform .32s ease}
+ @media(hover:hover){.atlas-cell:hover .wild-print{transform:scale(1.045)}}
+}

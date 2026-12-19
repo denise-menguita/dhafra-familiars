@@ -541,6 +541,17 @@ function discoveryRibbon(before) {
   return `<div class="discovery-ribbon" role="status">${atlasIcon("shield")}
     <strong>+${xp-before.xp} XP</strong><span>${wins.length?wins.join(' · '):S.f.length+' of '+A.length+' species found'}</span></div>`;
 }
+// Replay only the artwork, never the discovery or its rewards.
+function replayReveal() {
+  const card=$(".specimen-card");
+  card.classList.remove("specimen-reveal");
+  void card.offsetWidth;
+  card.classList.add("specimen-reveal");
+}
+function glints() {
+  return '<span class="glints" aria-hidden="true">'+Array.from({length:12},(_,i)=>
+    `<i style="--angle:${i*30}deg;--delay:${200+(i%4)*55}ms"></i>`).join("")+'</span>';
+}
 function bio(id, nw, fromProfile=false, before=null) {
   if (activeModalClose) activeModalClose(false);
   $("#app").dataset.screen = "bio";
@@ -561,8 +572,10 @@ function bio(id, nw, fromProfile=false, before=null) {
     '<header class="atlas-top"><button class="atlas-back" onclick="' + backAction + '">' + atlasIcon('back') + backLabel + '</button><span class="atlas-number">Species ' + number + ' / ' + A.length + '</span></header>' +
     '<section class="specimen-card' + (nw ? ' specimen-reveal' : '') + '">' +
       '<div class="specimen-heading"><div><h1>' + esc(a.n) + '</h1>' + (a.s ? '<p class="scientific">' + esc(a.s) + '</p>' : '') + '</div><span class="atlas-rarity t-' + a.r + '">' + esc(a.r) + '</span></div>' +
-      '<div class="specimen-image habitat-' + habitat + '">' + picture + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
+      '<div class="specimen-image habitat-' + habitat + '">' + picture + glints() + (nw ? '<span class="specimen-new">New discovery</span>' : '') + '</div>' +
+      '<div class="plate-actions">' +
       (hasPhoto ? '<button class="plate-switch" onclick="switchPlate(this)">Show illustration</button>' : '') +
+      '<button class="plate-switch replay" onclick="replayReveal()">Replay reveal</button></div>' +
     '<div class="specimen-traits"><div><h3>Habitat</h3><div class="atlas-traits">' + atlasItems(a.h,true) + '</div></div><div><h3>Diet</h3><div class="atlas-traits">' + atlasItems(a.d,false) + '</div></div></div>' +
     '</section>' +
     discoveryRibbon(before) +

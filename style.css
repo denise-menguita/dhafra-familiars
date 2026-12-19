@@ -666,3 +666,27 @@ button:disabled{cursor:not-allowed}
 
 /* Hide the live-camera readiness pill; retain status messages for unavailable states. */
 .atlas-view[data-state=live] .camera-indicator{display:none!important}
+
+/* Location and journal are distinct sections within the existing shared form card. */
+.field-entry{display:grid;gap:18px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;min-width:0}
+.sighting-location{display:grid;gap:10px;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.sighting{display:flex;align-items:flex-start;gap:12px;padding:14px;background:color-mix(in srgb,var(--acc) 7%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 18%,var(--line));border-radius:12px;color:var(--ink)}
+.sighting>.atlas-icon{width:22px;height:22px;flex:none;color:var(--acc);margin-top:2px}
+.sighting-copy{display:grid;gap:4px;min-width:0}
+.sighting-copy small{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--mut)}
+.sighting-copy strong{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.sighting-copy time{font-size:14px;color:var(--mut);font-variant-numeric:tabular-nums}
+.sighting-copy .location-note{font-size:13px;font-weight:400;letter-spacing:0;line-height:1.45}
+.location-toggle{justify-self:start;border:0;background:transparent;color:var(--acc);font:inherit;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px 0;cursor:pointer}
+.area-editor{display:grid;gap:6px}
+.area-editor[hidden]{display:none}
+.area-label{font-size:13px;font-weight:600;color:var(--mut)}
+.area-editor input{width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px}
+.location-help{font-size:12px;line-height:1.45;color:var(--mut)}
+.journal-fields{display:grid;gap:9px}
+.journal-fields label{font-size:16px;font-weight:700;color:var(--ink)}
+.journal-fields textarea{width:100%;min-height:112px;resize:vertical;padding:13px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;line-height:1.5}
+.journal-fields textarea::placeholder{color:var(--mut);opacity:.8}
+.field-entry>.btn{width:100%;min-height:48px}
+.field-entry output{font-size:13px;color:var(--mut)}
+@media(min-width:600px){.field-entry{padding:22px}.sighting{padding:16px}}

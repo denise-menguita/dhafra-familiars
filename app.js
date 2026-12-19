@@ -835,7 +835,7 @@ async function shoot(c, upload) {
   const bz=$("#busy");
   if(busy || !bz) return;
   const active=()=>bz.isConnected && (account?.id || null)===owner;
-  const capture=upload?null:{date:new Date().toLocaleDateString("en-GB"),place:locateCapture()};
+  const capture={upload:!!upload,date:new Date().toLocaleDateString("en-GB"),place:upload?Promise.resolve(""):locateCapture()};
   busy=true;
   bz.style.display="grid";
   document.querySelectorAll(".atlas-controls button").forEach(btn=>btn.disabled=true);
@@ -883,10 +883,7 @@ async function shoot(c, upload) {
           {transform:"none"}
         ],{duration:610,easing:"cubic-bezier(.22,.72,.23,1)"});
       }
-      if(capture){
-        $(".specimen-card").after($(".sighting"));
-        showPlace(capture);
-      }
+      if(capture) showPlace(capture);
     }
   } catch {
     if(active()) modal("<h2>Scan interrupted</h2><p>Check your connection and try the photo again.</p>", "Got it");

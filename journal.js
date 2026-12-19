@@ -39,18 +39,39 @@ function locateCapture(){
   });
 }
 function showPlace(request){
-  const status=$("#place-status"), area=$("#area"), form=area.form;
-  area.value="";
-  form.dataset.taken=request.date;
+  const form=$(".field-entry");
+  if(!form)return;
+  const status=form.querySelector("#place-status");
+  const area=form.querySelector("#area");
+  const toggle=form.querySelector("#area-toggle");
+  if(!status||!area||!toggle)return;
   let changed=false;
-  const override=()=>{changed=true;status.textContent=area.value||"Not recorded";};
-  area.addEventListener("change",override);
-  form.addEventListener("submit",override);
-  request.place.then(name=>{
-    if(!status.isConnected||changed)return;
-    area.value=name||"";
-    status.textContent=name?"Near "+name:"No automatic match. Choose an area below.";
+  const apply=name=>{
+    if(!status.isConnected)return;
+    const value=String(name||"").trim();
+    area.value=value;
+    status.textContent=value||"Location not recorded";
+    toggle.textContent=value?"Wrong location?":"Type it manually";
+  };
+  area.addEventListener("input",()=>{
+    changed=true;
+    status.textContent=area.value.trim()||"Location not recorded";
+    toggle.textContent=area.value.trim()?"Wrong location?":"Type it manually";
   });
+  form.dataset.taken=request.date||form.dataset.taken||"";
+  if(request.upload){apply("");return;}
+  if(request.place&&typeof request.place.then==="function"){
+    request.place.then(name=>{if(!changed&&status.isConnected)apply(name);});
+  }
+}
+function toggleArea(button){
+  const editor=button.closest(".sighting-location").querySelector(".area-editor");
+  const area=editor.querySelector("#area");
+  const opening=editor.hidden;
+  editor.hidden=!opening;
+  button.setAttribute("aria-expanded",String(opening));
+  if(opening){button.textContent="Hide options";area.focus();}
+  else button.textContent=area.value.trim()?"Wrong location?":"Type it manually";
 }
 let book = {}, revision = 0, bookReady = true, writing = false;
 const guestBook = "dhafra:guest-book";
@@ -93,29 +114,47 @@ async function storeBook(next) {
   } finally { writing = false; }
 }
 function fieldEntry(a, capture) {
-  const area = book[a.id]?.area;
-  return `<form class="field-entry" onsubmit="saveEntry(event,'${a.id}')">
-    ${capture?`<div class="sighting">${atlasIcon("pin")}<div><small>Photographed &middot; ${esc(capture.date)}</small><strong id="place-status" role="status">Finding nearby area...</strong></div></div>`:""}
-    <label for="area">${atlasIcon('pin')} Where did you see it?</label>
-    <select id="area" name="area"><option value="">Not recorded</option>${areas.map(x=>`<option ${x===area?'selected':''}>${esc(x)}</option>`).join('')}</select>
-    <small>Check the area before saving. Saving replaces this species’ previous entry.</small>
-    <label for="note">Field journal</label>
-    <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(book[a.id]?.note || "")}</textarea>
-    <small>Leave out exact locations and personal details.</small>
+  const saved=book[a.id]||{};
+  const upload=!!capture?.upload;
+  const area=upload?"":String(saved.area||"");
+  const date=capture?.date||saved.taken||"";
+  return `<form class="field-entry" onsubmit="saveEntry(event,'${a.id}')" data-taken="${esc(date)}">
+    <section class="sighting-location" aria-label="Sighting location">
+      <div class="sighting">
+        ${atlasIcon("pin")}
+        <div class="sighting-copy">
+          <small>${upload?"SIGHTING":"FOUND"}</small>
+          <strong id="place-status" role="status">${esc(area||"Location not recorded")}</strong>
+          ${date?`<time>${esc(date)}</time>`:""}
+          ${upload?`<small class="location-note">Photo uploads don't record where an animal was seen.</small>`:""}
+        </div>
+      </div>
+      <button type="button" class="location-toggle" id="area-toggle" aria-expanded="false" onclick="toggleArea(this)">${area?"Wrong location?":"Type it manually"}</button>
+      <div class="area-editor" hidden>
+        <label class="area-label" for="area">General area</label>
+        <input id="area" name="area" type="text" maxlength="100" value="${esc(area)}" placeholder="e.g. Wadi Shawka, Ras Al Khaimah" autocomplete="off">
+      </div>
+      <small class="location-help">Only a general area is saved, never exact wildlife coordinates.</small>
+    </section>
+    <section class="journal-fields" aria-label="Field journal">
+      <label for="note">Field journal</label>
+      <textarea id="note" name="note" rows="4" maxlength="800" placeholder="What did you notice about its behaviour?">${esc(saved.note||"")}</textarea>
+      <small>Leave out exact locations and personal details.</small>
+    </section>
     <button class="btn" ${bookReady?'':'disabled'}>Save entry</button>
     <output role="status">${bookReady?'':'Notes unavailable. Check the database setup and reload.'}</output></form>`;
 }
 async function saveEntry(event,id) {
   event.preventDefault();
   const form=event.currentTarget, values=new FormData(form), area=values.get("area");
-  if (!S.f.includes(id) || (area && !areas.includes(area))) return;
-  const out=form.querySelector("output"), btn=form.querySelector("button");
+  if (!S.f.includes(id) || String(area||"").trim().length>100) return;
+  const out=form.querySelector("output"), btn=form.querySelector(".btn");
   btn.disabled=true;
   btn.textContent="Saving...";
   out.textContent="Savingâ€¦";
   try {
     const before=currentJourney();
-    const entry={taken:form.dataset?.taken||book[id]?.taken||"",area,note:values.get("note").trim(),edited:new Date().toISOString()};
+    const entry={taken:form.dataset?.taken||book[id]?.taken||"",area:String(area||"").trim(),note:values.get("note").trim(),edited:new Date().toISOString()};
     await storeBook({...book,[id]:entry});
     if(form.isConnected) { celebrate(before); confirmChange(account?"Entry saved to account":"Entry saved on this device"); }
     out.textContent=account?"Saved to your account":"Saved on this device";
